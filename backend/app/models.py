@@ -22,7 +22,11 @@ class Lesson(Base):
     __tablename__ = "lessons"
     # "position" instead of "order": ORDER is an SQL keyword.
     # The unique (language_id, position) also serves as the index for language_id lookups.
-    __table_args__ = (UniqueConstraint("language_id", "position"),)
+    # The title identifies a lesson for the seed script, so it is unique per language too.
+    __table_args__ = (
+        UniqueConstraint("language_id", "position"),
+        UniqueConstraint("language_id", "title", name="uq_lessons_language_id_title"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     language_id: Mapped[int] = mapped_column(ForeignKey("languages.id", ondelete="CASCADE"))

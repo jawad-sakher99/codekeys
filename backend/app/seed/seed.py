@@ -1,7 +1,9 @@
 """Load the lesson content files into the database.
 
-Idempotent: run it as often as you like. Rows are matched by natural keys (language slug, lesson position,
-item position) and updated in place, so their ids stay stable for anything that points at them.
+Idempotent: run it as often as you like. The database ends up exactly like the content files.
+Languages are matched by slug and lessons by title (unique per language), then updated in place, so a lesson
+keeps its id when lessons are inserted or reordered. Renaming a lesson makes it a new lesson.
+Items are matched by position: nothing outside the lesson points at them.
 
 Run from backend/:  python -m app.seed.seed
 """
@@ -25,6 +27,27 @@ def _sync_items(db: Session, lesson: Lesson, items_in: list) -> None:
         db.delete(leftover)
 
 
+def _sync_lessons(db: Session, lang: Language, lessons_in: list) -> None:
+    # A lesson is identified by its title, not its position: inserting or reordering lessons in a file
+    # must never move content under an id that attempts already point at.
+    existing = {lesson.title: lesson for lesson in lang.lessons}
+    wanted = {lesson_in.title for lesson_in in lessons_in}
+    for title, lesson in list(existing.items()):
+        if title not in wanted:  # lesson removed from the content file
+            db.delete(lesson)
+            del existing[title]
+        else:
+            lesson.position = -lesson.id  # park it, so reordering never collides on unique (language_id, position)
+    db.flush()
+
+    for pos, lesson_in in enumerate(lessons_in, start=1):
+        lesson = existing.get(lesson_in.title) or Lesson(language=lang, title=lesson_in.title)
+        lesson.position = pos
+        lesson.level = lesson_in.level
+        db.add(lesson)
+        _sync_items(db, lesson, lesson_in.items)
+
+
 def seed(db: Session, languages: list[LanguageIn]) -> dict[str, int]:
     for lang_in in languages:
         lang = db.scalar(select(Language).where(Language.slug == lang_in.slug)) or Language(slug=lang_in.slug)
@@ -32,17 +55,12 @@ def seed(db: Session, languages: list[LanguageIn]) -> dict[str, int]:
         lang.position = lang_in.position
         db.add(lang)
         db.flush()
+        _sync_lessons(db, lang, lang_in.lessons)
 
-        existing = {lesson.position: lesson for lesson in lang.lessons}
-        for pos, lesson_in in enumerate(lang_in.lessons, start=1):
-            lesson = existing.pop(pos, None) or Lesson(language=lang, position=pos)
-            lesson.level = lesson_in.level
-            lesson.title = lesson_in.title
-            db.add(lesson)
-            db.flush()
-            _sync_items(db, lesson, lesson_in.items)
-        for leftover in existing.values():  # lessons removed from the content file
-            db.delete(leftover)
+    # languages whose content file was removed or renamed (cascade removes their lessons and items)
+    slugs = [lang_in.slug for lang_in in languages]
+    for stale in db.scalars(select(Language).where(Language.slug.not_in(slugs))):
+        db.delete(stale)
     db.flush()
     return {
         "languages": len(languages),

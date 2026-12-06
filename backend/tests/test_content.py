@@ -49,6 +49,13 @@ def test_at_least_four_lessons_per_level(lang: LanguageIn):
 
 
 @pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)
+def test_lesson_titles_are_unique(lang: LanguageIn):
+    # the seed script identifies a lesson by its title
+    titles = [lesson.title for lesson in lang.lessons]
+    assert len(set(titles)) == len(titles), [t for t, n in Counter(titles).items() if n > 1]
+
+
+@pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)
 def test_lessons_go_from_easy_to_hard(lang: LanguageIn):
     levels = [lesson.level for lesson in lang.lessons]
     assert levels == sorted(levels)

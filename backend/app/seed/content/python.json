@@ -203,7 +203,7 @@
     },
     {
       "level": 4,
-      "title": "Functions",
+      "title": "Whole functions",
       "items": [
         { "text": "def greet(name):\n    return f\"Hello, {name}!\"", "explanation": "The body of a function is indented 4 spaces." },
         { "text": "def add(a: int, b: int) -> int:\n    return a + b", "explanation": "A typed function: editors and mypy can check its use." },

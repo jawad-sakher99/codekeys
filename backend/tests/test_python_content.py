@@ -1,6 +1,5 @@
 """Parses every Python lesson item, so no lesson teaches invalid syntax."""
 
-import ast
 import textwrap
 
 import pytest
@@ -23,10 +22,11 @@ def as_module(level: int, text: str) -> str:
 
 @pytest.mark.parametrize(("level", "text"), ITEMS, ids=lambda v: str(v).split("\n")[0][:40])
 def test_python_item_parses(level: int, text: str):
-    ast.parse(as_module(level, text))  # raises SyntaxError for invalid code
+    # compile(), not ast.parse(): it also rejects "break outside loop", misplaced return, etc.
+    compile(as_module(level, text), "<item>", "exec")
 
 
-@pytest.mark.parametrize("bad", ["def f(:", "for x in range(3)", "print('a'"])
+@pytest.mark.parametrize("bad", ["def f(:", "for x in range(3)", "print('a'", "for x in xs:\n    pass\nbreak"])
 def test_parse_check_rejects_invalid_code(bad: str):
     with pytest.raises(SyntaxError):
-        ast.parse(as_module(3, bad))
+        compile(as_module(4, bad), "<item>", "exec")

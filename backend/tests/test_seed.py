@@ -53,13 +53,38 @@ def test_seed_updates_in_place_and_removes_deleted_content(db: Session):
     lesson_ids = ids(db, Lesson)
 
     changed = small_language(n_items=8, n_lessons=1)
-    changed.lessons[0].title = "Renamed"
+    changed.lessons[0].level = 2
     changed.lessons[0].items[0].text = "new text"
     seed(db, [changed])
     db.expire_all()
 
     lesson = db.scalars(select(Lesson)).one()
     assert lesson.id == lesson_ids[0]  # same row, updated
-    assert lesson.title == "Renamed"
+    assert lesson.level == 2
     assert [item.text for item in lesson.items][:2] == ["new text", "item 1"]
     assert len(lesson.items) == 8
+
+
+def test_inserting_or_reordering_lessons_keeps_each_lesson_on_its_id(db: Session):
+    seed(db, [small_language(n_lessons=3)])
+    before = {lesson.title: lesson.id for lesson in db.scalars(select(Lesson))}
+
+    changed = small_language(n_lessons=3)
+    new = changed.lessons[0].model_copy(update={"title": "Inserted"})
+    changed.lessons = [changed.lessons[2], new, changed.lessons[0], changed.lessons[1]]
+    seed(db, [changed])
+    db.expire_all()
+
+    after = {lesson.title: (lesson.id, lesson.position) for lesson in db.scalars(select(Lesson))}
+    assert after["Lesson 2"] == (before["Lesson 2"], 1)
+    assert after["Lesson 0"] == (before["Lesson 0"], 3)
+    assert after["Lesson 1"] == (before["Lesson 1"], 4)
+    assert after["Inserted"][0] not in before.values()
+
+
+def test_language_removed_from_content_is_deleted(db: Session):
+    other = small_language().model_copy(update={"slug": "other", "position": 98})
+    seed(db, [small_language(), other])
+    seed(db, [small_language()])
+    assert list(db.scalars(select(Language.slug))) == ["demo"]
+    assert count(db, Lesson) == 2

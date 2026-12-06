@@ -54,6 +54,8 @@ def prepare(text: str) -> str:
 @pytest.mark.parametrize("text", ITEMS, ids=lambda t: t.split("\n")[0][:40])
 def test_sql_item_runs(text: str):
     sql = f"SELECT * FROM t {text}" if FRAGMENT.match(text) else text
+    # roles are server-wide: if cleanup never runs (Ctrl+C), a leftover role must not be a working login
+    sql = sql.replace("LOGIN PASSWORD 'change-me'", "NOLOGIN")
     conninfo = make_url(TEST_DATABASE_URL).set(drivername="postgresql").render_as_string(hide_password=False)
     with psycopg.connect(conninfo, autocommit=True) as conn:
         conn.execute("DROP SCHEMA IF EXISTS sqlcheck CASCADE; CREATE SCHEMA sqlcheck; SET search_path TO sqlcheck;")
@@ -64,7 +66,7 @@ def test_sql_item_runs(text: str):
             conn.execute(sql)  # raises if PostgreSQL rejects the lesson's SQL
         finally:
             conn.execute("ROLLBACK;" if conn.info.transaction_status else "SELECT 1;")
-            conn.execute("DROP SCHEMA sqlcheck CASCADE;")
-            # roles are server-wide, not part of the schema: revoke its grants, then drop it
+            # the role first (revokes its grants), so a failing schema drop cannot leave it behind
             if conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'report_reader'").fetchone():
                 conn.execute("DROP OWNED BY report_reader; DROP ROLE report_reader;")
+            conn.execute("DROP SCHEMA sqlcheck CASCADE;")
