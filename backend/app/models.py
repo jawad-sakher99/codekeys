@@ -28,6 +28,7 @@ class Lesson(Base):
     __table_args__ = (UniqueConstraint("language_id", "position"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # on purpose: a language removed from the content takes its history and leaderboard with it
     language_id: Mapped[int] = mapped_column(ForeignKey("languages.id", ondelete="CASCADE"))
     # stable identity from the content file (e.g. "git-branches"); the seed matches lessons by it
     key: Mapped[str] = mapped_column(String(64), unique=True)
@@ -79,6 +80,7 @@ class Attempt(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     # a lesson removed from the content keeps its attempts, without the link
     lesson_id: Mapped[int | None] = mapped_column(ForeignKey("lessons.id", ondelete="SET NULL"), index=True)
+    # on purpose: a language removed from the content takes its history and leaderboard with it
     language_id: Mapped[int] = mapped_column(ForeignKey("languages.id", ondelete="CASCADE"))
     mode: Mapped[str] = mapped_column(String(10))
     wpm: Mapped[int]

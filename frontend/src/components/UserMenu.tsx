@@ -19,7 +19,7 @@ export default function UserMenu() {
   return (
     <div className="flex items-center gap-4 text-sm">
       <span className="font-mono text-muted">{user.username}</span>
-      <button type="button" onClick={() => void logout()} className="text-muted hover:text-text">
+      <button type="button" onClick={() => logout().catch(() => {})} className="text-muted hover:text-text">
         Log out
       </button>
     </div>

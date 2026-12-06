@@ -39,6 +39,7 @@ const renderAt = (path: string) =>
 test('type a whole lesson, see results, progress is saved, next lesson opens', async () => {
   renderAt('/lesson/1')
   expect(await screen.findByText('Short flags')).toBeInTheDocument()
+  await act(async () => {}) // let the keyboard listener attach before typing
 
   typeText('-m')
   expect(screen.getByText('Message flag.')).toBeInTheDocument()

@@ -74,6 +74,13 @@ def test_wrong_password_and_unknown_user_get_the_same_answer(client: TestClient)
     assert COOKIE_NAME not in client.cookies
 
 
+def test_a_password_over_72_bytes_is_a_wrong_password_not_a_crash(client: TestClient):
+    register(client)
+    for login in ("ada", "nobody"):
+        response = client.post("/auth/login", json={"login": login, "password": "a" * 100})
+        assert response.status_code == 401
+
+
 def test_logout_clears_the_session(client: TestClient):
     register(client)
     assert client.post("/auth/logout").status_code == 204
@@ -144,3 +151,12 @@ def test_rate_limiter_window_slides():
     assert limiter.hit("k", now=2) == pytest.approx(8)
     assert limiter.hit("other", now=2) is None  # keys are independent
     assert limiter.hit("k", now=10.5) is None  # the first hit left the window
+
+
+
+def test_rate_limiter_forgets_old_keys_when_it_grows():
+    limiter = RateLimiter(limit=2, window=10, max_keys=3)
+    for i in range(4):
+        limiter.hit(f"old{i}", now=0)
+    limiter.hit("new", now=100)  # over max_keys: the expired keys are swept
+    assert set(limiter._hits) == {"new"}

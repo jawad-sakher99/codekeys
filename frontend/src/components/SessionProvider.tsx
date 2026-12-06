@@ -14,10 +14,10 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     let current = true
     getJson<User>('/auth/me')
       .then(async (me) => {
-        const serverProgress = await getJson<Progress>('/progress')
         if (!current) return
-        setUser(me)
-        setProgress(serverProgress)
+        setUser(me) // logged in even if the progress call below fails
+        const serverProgress = await getJson<Progress>('/progress').catch(() => ({}))
+        if (current) setProgress(serverProgress)
       })
       .catch(() => {}) // 401 = guest; API down = guest too, with local progress
       .finally(() => current && setReady(true))
@@ -48,9 +48,13 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       register: async (username, email, password) =>
         startSession(await postJson<User>('/auth/register', { username, email, password })),
       logout: async () => {
-        await postJson('/auth/logout')
-        setUser(null)
-        setProgress(loadProgress())
+        try {
+          await postJson('/auth/logout')
+        } finally {
+          // shown as logged out either way; if the call failed, the cookie may bring the session back on reload
+          setUser(null)
+          setProgress(loadProgress())
+        }
       },
       saveResult: async (lesson, result) => {
         if (!user) {

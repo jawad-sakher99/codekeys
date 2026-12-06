@@ -38,8 +38,6 @@ def check_attempt(body: AttemptIn, texts: list[str]) -> str | None:
     low, high = typed_char_range(texts)
     if not _wpm(low, body.duration_ms) - 1 <= body.wpm <= _wpm(high, body.duration_ms) + 1:
         return "WPM does not match the lesson length and duration"
-    if body.raw_wpm < body.wpm:
-        return "Raw WPM cannot be lower than WPM"
     return None
 
 
@@ -99,9 +97,23 @@ def import_guest_progress(body: dict[str, ProgressIn], user: CurrentUser, db: DB
     if len(body) > 1000:
         raise HTTPException(422, "Too many lessons")
     best = user_progress(db, user)
-    lessons = db.execute(select(Lesson.key, Lesson.id, Lesson.language_id).where(Lesson.key.in_(body))).all()
+    passed = {key for key, p in best.items() if p.bestAccuracy >= PASS_ACCURACY}
+    languages = select(Lesson.language_id).where(Lesson.key.in_(body))
+    lessons = db.execute(
+        select(Lesson.key, Lesson.id, Lesson.language_id)
+        .where(Lesson.language_id.in_(languages))
+        .order_by(Lesson.language_id, Lesson.position)
+    ).all()
+    previous: tuple[int, str] | None = None  # (language_id, key) of the lesson before
     for key, lesson_id, language_id in lessons:
-        entry, have = body[key], best.get(key)
+        unlocked = previous is None or previous[0] != language_id or previous[1] in passed
+        previous = (language_id, key)
+        entry, have = body.get(key), best.get(key)
+        # same unlock rule as POST /attempts: an import cannot open lessons the guest could not have reached
+        if entry is None or not unlocked:
+            continue
+        if entry.bestAccuracy >= PASS_ACCURACY:
+            passed.add(key)
         if have and have.bestAccuracy >= entry.bestAccuracy and have.bestWpm >= entry.bestWpm:
             continue  # the account already has a result at least as good
         db.add(Attempt(

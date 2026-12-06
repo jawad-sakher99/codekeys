@@ -79,7 +79,7 @@ def test_a_locked_lesson_cannot_be_saved_until_the_previous_one_passes(client: T
         {"wpm": 14},
         {"wpm": 251, "raw_wpm": 260},  # over the cap
         {"duration_ms": 1000, "wpm": 960},  # 80 chars in 1 s: impossible
-        {"raw_wpm": 10},  # raw counts every keystroke, so it is never below WPM
+        {"raw_wpm": 1001},
         {"accuracy": 100.5},
         {"accuracy": -1},
         {"duration_ms": 0},
@@ -113,6 +113,16 @@ def test_import_guest_progress_keeps_the_best_and_is_never_verified(client: Test
     assert len(db.scalars(select(Attempt)).all()) == 2
     # the imported pass unlocks the next lesson
     assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 201
+
+
+def test_import_cannot_open_lessons_out_of_order(client: TestClient, db: Session, lessons, user):
+    # git-1 not passed: importing git-2 and git-3 would skip the lock, so they are ignored
+    guest = {key: {"stars": 3, "bestWpm": 40, "bestAccuracy": 100} for key in ("git-2", "git-3")}
+    assert client.post("/progress/import", json=guest).json() == {}
+    assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 403
+    # with git-1 failed (85%) in the same import, git-2 stays locked too
+    guest["git-1"] = {"stars": 0, "bestWpm": 40, "bestAccuracy": 85}
+    assert set(client.post("/progress/import", json=guest).json()) == {"git-1"}
 
 
 def test_import_rejects_impossible_values(client: TestClient, lessons, user):

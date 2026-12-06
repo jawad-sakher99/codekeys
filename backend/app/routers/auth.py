@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.deps import DB, CurrentUser
@@ -54,7 +55,11 @@ def register(body: RegisterIn, request: Request, response: Response, db: DB) -> 
         raise HTTPException(409, "Email is already registered")
     user = User(username=body.username, email=body.email, password_hash=hash_password(body.password))
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # someone took the name or email between the checks above and now
+        db.rollback()
+        raise HTTPException(409, "Username or email is already registered") from None
     return _start_session(response, user)
 
 

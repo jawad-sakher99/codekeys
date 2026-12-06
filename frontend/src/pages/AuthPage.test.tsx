@@ -81,6 +81,7 @@ test('a logged-in user saves the attempt on the server, not in the browser', asy
   mockApi({ '/auth/me': ada, '/progress': {}, '/lessons/1': lesson, 'POST /attempts': saved })
   renderPage(<LessonPage />, '/lesson/1', '/lesson/:id')
   await screen.findByText('Short flags')
+  await act(async () => {}) // let the keyboard listener attach before typing
   press('-')
   press('m')
   press('Enter')
@@ -97,6 +98,7 @@ test('a rejected save is shown on the results screen', async () => {
   })
   renderPage(<LessonPage />, '/lesson/1', '/lesson/:id')
   await screen.findByText('Short flags')
+  await act(async () => {}) // let the keyboard listener attach before typing
   press('-')
   press('m')
   press('Enter')
