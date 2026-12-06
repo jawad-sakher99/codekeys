@@ -53,9 +53,10 @@ def test_with_an_origin_secret_only_requests_from_vercel_get_through(client: Tes
     assert client.get("/health").status_code == 200  # the host's health check needs no secret
 
 
-def test_client_ip_trusts_x_real_ip_only_behind_vercel(monkeypatch):
-    request = SimpleNamespace(headers={"x-real-ip": "203.0.113.7"}, client=SimpleNamespace(host="10.0.0.1"))
-    assert _client_ip(request) == "10.0.0.1"  # no origin secret: anyone could have sent x-real-ip
+def test_client_ip_trusts_vercels_header_only_behind_vercel(monkeypatch):
+    headers = {"x-vercel-forwarded-for": "203.0.113.7", "x-real-ip": "10.9.9.9"}
+    request = SimpleNamespace(headers=headers, client=SimpleNamespace(host="10.0.0.1"))
+    assert _client_ip(request) == "10.0.0.1"  # no origin secret: anyone could have sent the header
     monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
     assert _client_ip(request) == "203.0.113.7"
 
@@ -70,3 +71,9 @@ def test_plain_postgres_urls_use_psycopg3(url: str):
 def test_a_short_origin_secret_is_refused():
     with pytest.raises(ValidationError):
         Settings(jwt_secret="k" * 40, origin_secret="too-short")
+
+
+def test_production_refuses_to_start_without_an_origin_secret():
+    with pytest.raises(ValidationError, match="ORIGIN_SECRET"):
+        Settings(jwt_secret="k" * 40, cookie_secure=True, origin_secret="")
+    assert Settings(jwt_secret="k" * 40, cookie_secure=True, origin_secret="s" * 64).origin_secret

@@ -16,8 +16,8 @@ browser ──https──> Vercel (React build + /api proxy) ──https + x-ori
 
 Why the `/api` proxy: the browser only talks to the Vercel domain, so the login cookie is first-party and
 no CORS is needed. Why the secret header: the API refuses any request that did not come through Vercel. That
-blocks people from calling Render directly, and it lets the API trust Vercel's `x-real-ip` header (the
-visitor's real IP, which Vercel overwrites) for the login rate limits.
+blocks people from calling Render directly, and it lets the API trust Vercel's `x-vercel-forwarded-for` header
+(the visitor's real IP, which Vercel overwrites) for the login rate limits.
 
 ## 0. Make one secret (regular terminal, on your computer)
 
@@ -47,7 +47,8 @@ Copy the output into your password manager as **ORIGIN_SECRET**. You will paste 
    - `DATABASE_URL`: the Neon connection string from step 1.
    - `ORIGIN_SECRET`: the value from step 0.
 
-   `JWT_SECRET` is generated automatically and `COOKIE_SECURE=true` is set by the Blueprint.
+   `JWT_SECRET` is generated automatically and `COOKIE_SECURE=true` is set by the Blueprint. The API refuses
+   to start with `COOKIE_SECURE=true` and no `ORIGIN_SECRET`, so a forgotten secret shows up at once in the Logs.
 4. **Apply**. The first build takes a few minutes. In the service's **Logs** you should see
    `Running upgrade ...` (the migrations), `Seeded 4 languages, 66 lessons, 625 items.` and
    `Uvicorn running on http://0.0.0.0:10000`.
@@ -109,7 +110,7 @@ Then add the live link to the top of `README.md` (replace *coming soon*), commit
 |---|---|
 | Footer says *API online*, but the home page shows *Not found* instead of the languages | `ORIGIN_SECRET` differs between Vercel and Render (`/health` skips that check, everything else needs it). Set the same value on both and redeploy both. |
 | Footer says *API offline* | `frontend/vercel.json` points at the wrong Render URL, or the Render service failed to start (check its Logs). On the free plan, the first request after a sleep can take about a minute. |
-| Render log: `JWT_SECRET ... at least 32 characters` | The Blueprint did not generate it: add a long random value in Render → Environment. |
+| Render log: `jwt_secret` ... `String should have at least 32 characters` | The Blueprint did not generate it: add a long random value in Render → Environment. |
 | Render log: `connection ... failed` / `SSL` | `DATABASE_URL` is wrong: copy it again from Neon (pooling off), including `?sslmode=require`. |
 | Logged in, but every request says *Not logged in* | `COOKIE_SECURE=true` needs HTTPS: always use the `https://` Vercel URL. |
 | *Too many attempts* for every user at once | The API is not seeing visitors' IPs: requests must go through Vercel, and `ORIGIN_SECRET` must be set on Render. |

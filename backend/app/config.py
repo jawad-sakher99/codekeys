@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +27,13 @@ class Settings(BaseSettings):
         if value and len(value) < 32:
             raise ValueError("ORIGIN_SECRET must be at least 32 characters (or empty to turn the check off)")
         return value
+
+    @model_validator(mode="after")
+    def _production_needs_origin_secret(self) -> "Settings":
+        # fail closed: an HTTPS deploy without the secret would be reachable directly and share one rate limit
+        if self.cookie_secure and not self.origin_secret:
+            raise ValueError("COOKIE_SECURE=true (production) needs ORIGIN_SECRET: see docs/DEPLOY.md")
+        return self
 
     @field_validator("database_url")
     @classmethod

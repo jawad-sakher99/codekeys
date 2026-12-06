@@ -6,7 +6,14 @@ from fastapi.responses import JSONResponse
 from app.config import get_settings
 from app.routers import auth, leaderboard, lessons, progress, typing_test
 
-app = FastAPI(title="CodeKeys API")
+# in production (behind Vercel) the interactive docs and the schema are not published
+_public_docs = not get_settings().origin_secret
+app = FastAPI(
+    title="CodeKeys API",
+    docs_url="/docs" if _public_docs else None,
+    redoc_url="/redoc" if _public_docs else None,
+    openapi_url="/openapi.json" if _public_docs else None,
+)
 
 # No CORS middleware on purpose: the browser reaches the API through the frontend's own origin
 # (/api, proxied by Vite locally and by Vercel in production), so cross-origin requests are never allowed.

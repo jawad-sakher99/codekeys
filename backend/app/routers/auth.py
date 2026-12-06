@@ -30,11 +30,12 @@ def _client_ip(request: Request) -> str:
     """The visitor's IP, for rate limits.
 
     Production: requests come through Vercel (the origin-secret check in main.py guarantees it), and Vercel
-    sets x-real-ip to the visitor's IP, overwriting anything the visitor sent. Docker: nginx sets
+    sets x-vercel-forwarded-for to the visitor's IP, overwriting anything the visitor sent. We read that header,
+    not x-real-ip, because Render's own proxy (between Vercel and us) may rewrite the common one. Docker: nginx sets
     X-Forwarded-For itself and uvicorn --proxy-headers puts it in request.client. Local dev: the direct peer.
     """
-    if get_settings().origin_secret and (ip := request.headers.get("x-real-ip")):
-        return ip
+    if get_settings().origin_secret and (ip := request.headers.get("x-vercel-forwarded-for")):
+        return ip.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
 
 
