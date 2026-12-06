@@ -1,0 +1,247 @@
+{
+  "slug": "sql",
+  "name": "SQL (PostgreSQL)",
+  "position": 3,
+  "lessons": [
+    {
+      "level": 1,
+      "title": "Operators and symbols",
+      "items": [
+        { "text": ";", "explanation": "Ends a statement. psql waits for it before running your query." },
+        { "text": "*", "explanation": "In SELECT *: every column. Handy for exploring, avoid it in app code." },
+        { "text": "=", "explanation": "Equals. SQL uses a single = for comparison, not ==." },
+        { "text": "<>", "explanation": "Not equal (standard SQL). PostgreSQL also accepts !=." },
+        { "text": ">=", "explanation": "Greater than or equal, e.g. age >= 18." },
+        { "text": "'Ada'", "explanation": "Text values go in single quotes. Double quotes are for names of columns." },
+        { "text": "%", "explanation": "In LIKE patterns: any run of characters, e.g. 'A%' starts with A." },
+        { "text": "::", "explanation": "PostgreSQL cast, e.g. '42'::integer turns text into a number." },
+        { "text": "||", "explanation": "Joins two strings: first_name || ' ' || last_name." },
+        { "text": "()", "explanation": "Parentheses group conditions and wrap function arguments and subqueries." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Core keywords",
+      "items": [
+        { "text": "SELECT", "explanation": "Reads data: which columns or values you want back." },
+        { "text": "FROM", "explanation": "Which table the rows come from." },
+        { "text": "WHERE", "explanation": "Keeps only the rows that match a condition." },
+        { "text": "AND", "explanation": "Both conditions must be true." },
+        { "text": "OR", "explanation": "At least one condition must be true. Use parentheses when mixing with AND." },
+        { "text": "NOT", "explanation": "Inverts a condition, e.g. NOT active." },
+        { "text": "AS", "explanation": "Gives a column or table a short name (an alias)." },
+        { "text": "IN", "explanation": "Matches any value in a list: status IN ('paid', 'sent')." },
+        { "text": "LIKE", "explanation": "Pattern match on text; ILIKE is the case-insensitive version." },
+        { "text": "NULL", "explanation": "No value. Test it with IS NULL, never with = NULL." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "More keywords",
+      "items": [
+        { "text": "ORDER BY", "explanation": "Sorts the result. Without it, row order is not guaranteed." },
+        { "text": "GROUP BY", "explanation": "Makes one row per group, for COUNT, SUM, AVG and friends." },
+        { "text": "HAVING", "explanation": "Filters groups after GROUP BY; WHERE filters rows before it." },
+        { "text": "LIMIT", "explanation": "Returns at most this many rows." },
+        { "text": "OFFSET", "explanation": "Skips rows first; LIMIT and OFFSET together give pages." },
+        { "text": "DISTINCT", "explanation": "Removes duplicate rows from the result." },
+        { "text": "JOIN", "explanation": "Combines rows from two tables that match a condition." },
+        { "text": "ON", "explanation": "The join condition, usually a foreign key equals a primary key." },
+        { "text": "DESC", "explanation": "Sort from high to low (ASC, the default, is low to high)." },
+        { "text": "RETURNING", "explanation": "PostgreSQL: makes INSERT, UPDATE or DELETE return the rows it changed." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Data types",
+      "items": [
+        { "text": "INTEGER", "explanation": "Whole numbers up to about 2 billion." },
+        { "text": "BIGINT", "explanation": "Whole numbers up to about 9 quintillion; good for IDs that grow." },
+        { "text": "TEXT", "explanation": "Text of any length. In PostgreSQL it is as fast as VARCHAR." },
+        { "text": "VARCHAR(255)", "explanation": "Text with a maximum length." },
+        { "text": "BOOLEAN", "explanation": "true or false (or NULL)." },
+        { "text": "NUMERIC(10, 2)", "explanation": "Exact decimal, 10 digits with 2 after the point: use it for money." },
+        { "text": "DATE", "explanation": "A calendar day without a time." },
+        { "text": "TIMESTAMPTZ", "explanation": "Date and time with time zone; the safe default for timestamps." },
+        { "text": "JSONB", "explanation": "Binary JSON you can index and query inside." },
+        { "text": "UUID", "explanation": "A 128-bit unique ID, e.g. for public-facing IDs." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "First queries",
+      "items": [
+        { "text": "SELECT 1;", "explanation": "The smallest query: a quick check that the connection works." },
+        { "text": "SELECT now();", "explanation": "Current date and time on the database server." },
+        { "text": "SELECT version();", "explanation": "Which PostgreSQL version you are talking to." },
+        { "text": "SELECT * FROM users;", "explanation": "All columns of all rows in users. Careful on big tables." },
+        { "text": "SELECT name FROM users;", "explanation": "Only the name column." },
+        { "text": "SELECT COUNT(*) FROM users;", "explanation": "How many rows the table has." },
+        { "text": "SELECT DISTINCT city FROM users;", "explanation": "Every city once." },
+        { "text": "SELECT 2 + 2 AS answer;", "explanation": "SELECT can compute values; AS names the result column." },
+        { "text": "TABLE users;", "explanation": "PostgreSQL shorthand for SELECT * FROM users." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Filtering",
+      "items": [
+        { "text": "WHERE id = 1", "explanation": "Exactly one row, found by its primary key." },
+        { "text": "WHERE age >= 18", "explanation": "Rows where a number is at least 18." },
+        { "text": "WHERE name LIKE 'A%'", "explanation": "Names that start with a capital A." },
+        { "text": "WHERE name ILIKE '%ada%'", "explanation": "Names containing ada in any case." },
+        { "text": "WHERE email IS NULL", "explanation": "Rows with no email value." },
+        { "text": "WHERE status IN ('paid', 'sent')", "explanation": "Rows whose status is one of the listed values." },
+        { "text": "WHERE price BETWEEN 10 AND 20", "explanation": "From 10 to 20, both ends included." },
+        { "text": "WHERE NOT active", "explanation": "Rows where the boolean column active is false." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Sorting and limiting",
+      "items": [
+        { "text": "ORDER BY name", "explanation": "Alphabetical order, A to Z." },
+        { "text": "ORDER BY created_at DESC", "explanation": "Newest first." },
+        { "text": "LIMIT 10", "explanation": "Only the first 10 rows." },
+        { "text": "LIMIT 10 OFFSET 20", "explanation": "Rows 21 to 30: page 3 with 10 rows per page." },
+        { "text": "ORDER BY total DESC LIMIT 5", "explanation": "The five largest totals: a top-5 list." },
+        { "text": "ORDER BY last_name, first_name", "explanation": "Sort by last name, then by first name when equal." },
+        { "text": "ORDER BY score DESC NULLS LAST", "explanation": "Highest scores first, rows without a score at the end." },
+        { "text": "FETCH FIRST 3 ROWS ONLY", "explanation": "Standard SQL version of LIMIT 3." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "psql commands",
+      "items": [
+        { "text": "\\dt", "explanation": "psql: lists the tables in the current schema." },
+        { "text": "\\d users", "explanation": "psql: describes a table: columns, types, indexes, constraints." },
+        { "text": "\\l", "explanation": "psql: lists all databases on the server." },
+        { "text": "\\c codekeys", "explanation": "psql: connects to another database." },
+        { "text": "\\du", "explanation": "psql: lists roles (users) and their rights." },
+        { "text": "\\x", "explanation": "psql: toggles expanded output, one column per line. Good for wide rows." },
+        { "text": "\\timing", "explanation": "psql: shows how long each query took." },
+        { "text": "\\?", "explanation": "psql: help for all backslash commands." },
+        { "text": "\\q", "explanation": "psql: quits." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Read data",
+      "items": [
+        { "text": "SELECT id, name, email FROM users WHERE active = true;", "explanation": "Name the columns you need instead of SELECT *." },
+        { "text": "SELECT * FROM orders WHERE created_at >= '2026-01-01';", "explanation": "Orders from this year on; the date string is cast automatically." },
+        { "text": "SELECT name FROM products ORDER BY price DESC LIMIT 3;", "explanation": "The three most expensive products." },
+        { "text": "SELECT COUNT(*) FROM orders WHERE status = 'paid';", "explanation": "How many paid orders there are." },
+        { "text": "SELECT city, COUNT(*) FROM users GROUP BY city;", "explanation": "Number of users per city." },
+        { "text": "SELECT user_id, SUM(total) AS spent FROM orders GROUP BY user_id;", "explanation": "Total spent by each user." },
+        { "text": "SELECT status, AVG(total) FROM orders GROUP BY status HAVING AVG(total) > 50;", "explanation": "Average order per status, only where it is above 50." },
+        { "text": "SELECT name, COALESCE(phone, 'none') FROM users;", "explanation": "COALESCE returns the first value that is not NULL." },
+        { "text": "SELECT * FROM users WHERE email LIKE '%@example.com';", "explanation": "Users with an address at one domain." },
+        { "text": "SELECT DISTINCT ON (user_id) * FROM orders ORDER BY user_id, created_at DESC;", "explanation": "PostgreSQL: the latest order of each user." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Change data",
+      "items": [
+        { "text": "INSERT INTO users (name, email) VALUES ('Ada', 'ada@example.com');", "explanation": "Adds one row; always list the columns." },
+        { "text": "INSERT INTO users (name, email) VALUES ('Ada', 'ada@example.com') RETURNING id;", "explanation": "Inserts and gives back the new id in one round trip." },
+        { "text": "UPDATE users SET name = 'Ada L.' WHERE id = 1;", "explanation": "Changes one row. Without WHERE, every row would change." },
+        { "text": "UPDATE products SET price = price * 1.1 WHERE category = 'books';", "explanation": "Raises book prices by 10% using the current value." },
+        { "text": "DELETE FROM sessions WHERE expires_at < now();", "explanation": "Removes expired sessions." },
+        { "text": "INSERT INTO tags (name) VALUES ('sql') ON CONFLICT (name) DO NOTHING;", "explanation": "Inserts unless the unique name already exists." },
+        { "text": "UPDATE orders SET status = 'sent' WHERE id IN (3, 7, 9);", "explanation": "Updates several chosen rows at once." },
+        { "text": "DELETE FROM users WHERE id = 42 RETURNING *;", "explanation": "Deletes a row and shows what was deleted." },
+        { "text": "TRUNCATE TABLE logs;", "explanation": "Empties a whole table instantly. There is no WHERE and no undo." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Joins and subqueries",
+      "items": [
+        { "text": "SELECT u.name, o.total FROM users u JOIN orders o ON o.user_id = u.id;", "explanation": "Each order with the name of the user who placed it." },
+        { "text": "SELECT u.name, COUNT(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.name;", "explanation": "Orders per user, including users with 0 orders." },
+        { "text": "SELECT u.* FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.id IS NULL;", "explanation": "Users who never ordered: the left join finds no match." },
+        { "text": "SELECT p.name, c.name FROM products p JOIN categories c ON c.id = p.category_id;", "explanation": "Products with their category name." },
+        { "text": "SELECT o.id, u.email FROM orders o JOIN users u ON u.id = o.user_id WHERE o.total > 100;", "explanation": "Join first, then filter: big orders with the buyer's email." },
+        { "text": "SELECT a.name, b.name AS manager FROM employees a JOIN employees b ON b.id = a.manager_id;", "explanation": "A self-join: each employee next to their manager." },
+        { "text": "SELECT u.name FROM users u WHERE EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id);", "explanation": "Users with at least one order; EXISTS stops at the first match." },
+        { "text": "SELECT * FROM products WHERE category_id IN (SELECT id FROM categories WHERE name = 'books');", "explanation": "A subquery builds the list of ids to match." },
+        { "text": "SELECT s.name, c.title FROM students s CROSS JOIN courses c;", "explanation": "Every student paired with every course." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Tables and indexes",
+      "items": [
+        { "text": "CREATE TABLE tags (id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE);", "explanation": "A small table with an auto-numbered key and unique names." },
+        { "text": "ALTER TABLE users ADD COLUMN phone TEXT;", "explanation": "Adds a new column; existing rows get NULL." },
+        { "text": "ALTER TABLE users RENAME COLUMN name TO full_name;", "explanation": "Renames a column without touching the data." },
+        { "text": "ALTER TABLE users DROP COLUMN phone;", "explanation": "Removes a column and its data." },
+        { "text": "ALTER TABLE orders ADD CONSTRAINT total_positive CHECK (total >= 0);", "explanation": "The database itself now rejects negative totals." },
+        { "text": "CREATE INDEX idx_orders_user_id ON orders (user_id);", "explanation": "Makes lookups and joins on user_id fast." },
+        { "text": "CREATE UNIQUE INDEX idx_users_email ON users (email);", "explanation": "Fast lookups and no duplicate emails." },
+        { "text": "CREATE INDEX ON orders (created_at DESC);", "explanation": "PostgreSQL names the index for you; helps 'newest first' queries." },
+        { "text": "DROP TABLE IF EXISTS temp_import;", "explanation": "Deletes a table and its data, without an error if it is missing." },
+        { "text": "COMMENT ON TABLE users IS 'Registered accounts';", "explanation": "Stores documentation in the database; \\d+ shows it." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Create a schema",
+      "items": [
+        { "text": "CREATE TABLE users (\n    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    email TEXT NOT NULL UNIQUE\n);", "explanation": "Modern auto-increment key (IDENTITY) and a unique, required email." },
+        { "text": "CREATE TABLE orders (\n    id BIGSERIAL PRIMARY KEY,\n    user_id BIGINT NOT NULL REFERENCES users (id),\n    total NUMERIC(10, 2) NOT NULL\n);", "explanation": "A foreign key: every order must belong to an existing user." },
+        { "text": "CREATE TABLE posts (\n    id SERIAL PRIMARY KEY,\n    title TEXT NOT NULL,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);", "explanation": "DEFAULT now() fills in the time when you do not give one." },
+        { "text": "CREATE TABLE order_items (\n    order_id BIGINT REFERENCES orders (id) ON DELETE CASCADE,\n    product_id BIGINT REFERENCES products (id),\n    quantity INTEGER NOT NULL CHECK (quantity > 0),\n    PRIMARY KEY (order_id, product_id)\n);", "explanation": "A link table with a composite key; items go when their order is deleted." },
+        { "text": "CREATE TYPE order_status AS ENUM ('new', 'paid', 'sent');\nALTER TABLE orders ADD COLUMN status order_status NOT NULL DEFAULT 'new';", "explanation": "An enum type limits a column to a fixed set of values." },
+        { "text": "CREATE TABLE events (\n    id BIGSERIAL PRIMARY KEY,\n    payload JSONB NOT NULL\n);\nCREATE INDEX ON events USING GIN (payload);", "explanation": "Store JSON and index it so you can search inside it fast." },
+        { "text": "ALTER TABLE users\n    ADD COLUMN last_login TIMESTAMPTZ,\n    ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT false;", "explanation": "Several changes in one ALTER TABLE statement." },
+        { "text": "CREATE VIEW paid_orders AS\nSELECT * FROM orders\nWHERE status = 'paid';", "explanation": "A view is a saved query you can select from like a table." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Reports",
+      "items": [
+        { "text": "SELECT u.name, SUM(o.total) AS revenue\nFROM users u\nJOIN orders o ON o.user_id = u.id\nGROUP BY u.name\nORDER BY revenue DESC;", "explanation": "Best customers by revenue." },
+        { "text": "SELECT date_trunc('month', created_at) AS month, COUNT(*)\nFROM orders\nGROUP BY month\nORDER BY month;", "explanation": "Orders per month: date_trunc cuts the date down to the month." },
+        { "text": "SELECT category, COUNT(*) AS products\nFROM products\nGROUP BY category\nHAVING COUNT(*) >= 5;", "explanation": "Only categories with at least five products." },
+        { "text": "SELECT name, price,\n    RANK() OVER (ORDER BY price DESC) AS price_rank\nFROM products;", "explanation": "A window function ranks rows without grouping them." },
+        { "text": "SELECT user_id, total,\n    SUM(total) OVER (PARTITION BY user_id ORDER BY created_at) AS running_total\nFROM orders;", "explanation": "Running total per user, order by order." },
+        { "text": "SELECT status,\n    COUNT(*) FILTER (WHERE total > 100) AS big_orders\nFROM orders\nGROUP BY status;", "explanation": "FILTER counts only some rows inside each group." },
+        { "text": "SELECT\n    CASE WHEN total >= 100 THEN 'large' ELSE 'small' END AS size,\n    COUNT(*)\nFROM orders\nGROUP BY size;", "explanation": "CASE turns values into labels you can group by." },
+        { "text": "SELECT name\nFROM users\nWHERE created_at > now() - interval '7 days'\nORDER BY created_at DESC;", "explanation": "Users who signed up in the last week." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "CTEs and advanced queries",
+      "items": [
+        { "text": "WITH totals AS (\n    SELECT user_id, SUM(total) AS spent\n    FROM orders\n    GROUP BY user_id\n)\nSELECT * FROM totals WHERE spent > 500;", "explanation": "A CTE (WITH) names a step so the query reads top to bottom." },
+        { "text": "SELECT name\nFROM products\nWHERE price > (SELECT AVG(price) FROM products);", "explanation": "Products above the average price." },
+        { "text": "WITH recent AS (\n    SELECT * FROM orders\n    WHERE created_at > now() - interval '30 days'\n)\nSELECT COUNT(*) FROM recent;", "explanation": "Count the orders of the last 30 days." },
+        { "text": "SELECT u.name, last_order.created_at\nFROM users u\nJOIN LATERAL (\n    SELECT created_at FROM orders o\n    WHERE o.user_id = u.id\n    ORDER BY created_at DESC\n    LIMIT 1\n) AS last_order ON true;", "explanation": "LATERAL runs the subquery once per user: each user's latest order." },
+        { "text": "WITH RECURSIVE nums AS (\n    SELECT 1 AS n\n    UNION ALL\n    SELECT n + 1 FROM nums WHERE n < 10\n)\nSELECT n FROM nums;", "explanation": "A recursive CTE counts from 1 to 10; the same idea walks trees." },
+        { "text": "SELECT *\nFROM users u\nWHERE NOT EXISTS (\n    SELECT 1 FROM orders o WHERE o.user_id = u.id\n);", "explanation": "Users without orders, written with NOT EXISTS." },
+        { "text": "SELECT email, COUNT(*)\nFROM users\nGROUP BY email\nHAVING COUNT(*) > 1;", "explanation": "Finds duplicate emails before you add a unique constraint." },
+        { "text": "WITH ranked AS (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY category ORDER BY price DESC) AS rn\n    FROM products\n)\nSELECT * FROM ranked WHERE rn = 1;", "explanation": "The most expensive product in each category." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Transactions and safety",
+      "items": [
+        { "text": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;", "explanation": "A transfer: both updates happen, or neither does." },
+        { "text": "BEGIN;\nDELETE FROM orders WHERE status = 'test';\nROLLBACK;", "explanation": "Try a change inside a transaction, then undo it with ROLLBACK." },
+        { "text": "BEGIN;\nSAVEPOINT before_import;\nROLLBACK TO SAVEPOINT before_import;\nCOMMIT;", "explanation": "A savepoint undoes part of a transaction and keeps the rest." },
+        { "text": "SELECT * FROM accounts\nWHERE id = 1\nFOR UPDATE;", "explanation": "Locks the row until the transaction ends, so nobody changes it meanwhile." },
+        { "text": "EXPLAIN ANALYZE\nSELECT * FROM orders WHERE user_id = 42;", "explanation": "Runs the query and shows its plan: is the index used?" },
+        { "text": "CREATE ROLE report_reader LOGIN PASSWORD 'change-me';\nGRANT SELECT ON ALL TABLES IN SCHEMA public TO report_reader;", "explanation": "A read-only login for reports. Use a real secret, not this placeholder." },
+        { "text": "PREPARE find_user (int) AS\n    SELECT * FROM users WHERE id = $1;\nEXECUTE find_user(1);", "explanation": "Parameters ($1) keep values apart from SQL: the cure for SQL injection." },
+        { "text": "INSERT INTO products (sku, price)\nVALUES ('A-100', 9.99)\nON CONFLICT (sku)\nDO UPDATE SET price = EXCLUDED.price;", "explanation": "Upsert: insert, or update the price if the sku already exists." }
+      ]
+    }
+  ]
+}
