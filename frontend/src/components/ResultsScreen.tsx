@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { PASS_ACCURACY, type Result } from '../engine/metrics'
+import Stars from './Stars'
 
 interface Props {
   result: Result
@@ -9,18 +10,6 @@ interface Props {
 }
 
 const showKey = (k: string) => (k === '\n' ? '↵' : k === ' ' ? '␣' : k === '\t' ? '⇥' : k)
-
-function Stars({ count }: { count: number }) {
-  return (
-    <p className="text-3xl tracking-widest" aria-label={`${count} of 3 stars`}>
-      {[1, 2, 3].map((n) => (
-        <span key={n} aria-hidden="true" className={n <= count ? 'text-warn' : 'text-border'}>
-          ★
-        </span>
-      ))}
-    </p>
-  )
-}
 
 export default function ResultsScreen({ result, onRedo, onNext }: Props) {
   const passed = result.accuracy >= PASS_ACCURACY
@@ -56,7 +45,9 @@ export default function ResultsScreen({ result, onRedo, onNext }: Props) {
           <p className="font-mono text-7xl text-text leading-none">{result.accuracy}%</p>
         </div>
         <div className="pb-1">
-          <Stars count={result.stars} />
+          <p>
+            <Stars count={result.stars} />
+          </p>
           <p className={`text-sm ${passed ? 'text-accent' : 'text-error'}`}>
             {passed ? 'Lesson passed' : `Reach ${PASS_ACCURACY}% accuracy to pass`}
           </p>

@@ -1,0 +1,71 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { loadProgress } from '../progress'
+import { mockApi } from '../test/mockApi'
+import LessonPage from './LessonPage'
+
+const lesson = (over: object) => ({
+  id: 1,
+  key: 'git-a',
+  language: 'git',
+  level: 1,
+  position: 1,
+  title: 'Short flags',
+  items: [
+    { text: '-m', explanation: 'Message flag.' },
+    { text: '-a', explanation: 'All flag.' },
+  ],
+  next_lesson_id: 2,
+  previous_lesson_key: null,
+  ...over,
+})
+
+beforeEach(() => {
+  localStorage.clear()
+  mockApi({
+    '/lessons/1': lesson({}),
+    '/lessons/2': lesson({ id: 2, key: 'git-b', title: 'Refs', previous_lesson_key: 'git-a', next_lesson_id: null }),
+  })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const press = (key: string) => act(() => void fireEvent.keyDown(window, { key }))
+const typeText = (text: string) => [...text].forEach(press)
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/lesson/:id" element={<LessonPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+test('type a whole lesson, see results, progress is saved, next lesson opens', async () => {
+  renderAt('/lesson/1')
+  expect(await screen.findByText('Short flags')).toBeInTheDocument()
+
+  typeText('-m')
+  expect(screen.getByText('Message flag.')).toBeInTheDocument()
+  press('Enter')
+  typeText('-a')
+  press('Enter')
+
+  expect(screen.getByText('Lesson passed')).toBeInTheDocument()
+  expect(loadProgress()['git-a']).toMatchObject({ stars: 3, bestAccuracy: 100 })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Next lesson' }))
+  expect(await screen.findByText('Refs')).toBeInTheDocument()
+  expect(screen.queryByText('Lesson passed')).not.toBeInTheDocument() // the new lesson starts on its typing screen
+})
+
+test('a locked lesson cannot be opened by URL', async () => {
+  renderAt('/lesson/2')
+  expect(await screen.findByText('Refs is locked')).toBeInTheDocument()
+})
+
+test('unknown lesson shows the API error', async () => {
+  renderAt('/lesson/99')
+  expect(await screen.findByText('Not found')).toBeInTheDocument()
+})

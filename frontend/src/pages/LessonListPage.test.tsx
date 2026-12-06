@@ -1,0 +1,75 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { mockApi } from '../test/mockApi'
+import LessonListPage from './LessonListPage'
+
+const lessons = [
+  { id: 1, key: 'git-a', level: 1, position: 1, title: 'Short flags', item_count: 10 },
+  { id: 2, key: 'git-b', level: 1, position: 2, title: 'Refs', item_count: 9 },
+  { id: 3, key: 'git-c', level: 1, position: 3, title: 'Long options', item_count: 11 },
+  { id: 4, key: 'git-d', level: 2, position: 4, title: 'First commands', item_count: 10 },
+]
+
+beforeEach(() => {
+  localStorage.clear()
+  mockApi({
+    '/languages/git/lessons': lessons,
+    '/languages': [{ slug: 'git', name: 'Git & GitHub CLI', lesson_count: 4 }],
+  })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const renderList = () =>
+  render(
+    <MemoryRouter initialEntries={['/learn/git']}>
+      <Routes>
+        <Route path="/learn/:slug" element={<LessonListPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+test('only the first lesson is open for a new guest', async () => {
+  renderList()
+  expect(await screen.findByRole('link', { name: 'Start Short flags' })).toHaveAttribute('href', '/lesson/1')
+  expect(screen.getByLabelText('Refs is locked')).toBeInTheDocument()
+  expect(screen.getByLabelText('Long options is locked')).toBeInTheDocument()
+  expect(screen.getByText('0 of 4 lessons passed')).toBeInTheDocument()
+})
+
+test('passing a lesson opens the next one; a failed run does not', async () => {
+  localStorage.setItem(
+    'codekeys.progress.v1',
+    JSON.stringify({
+      'git-a': { stars: 3, bestWpm: 40, bestAccuracy: 99 },
+      'git-b': { stars: 0, bestWpm: 40, bestAccuracy: 80 },
+    }),
+  )
+  renderList()
+  const first = (await screen.findByText('Short flags')).closest('li')!
+  expect(within(first).getByLabelText('3 of 3 stars')).toBeInTheDocument()
+  expect(within(first).getByRole('link', { name: 'Redo Short flags' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Start Refs' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Long options is locked')).toBeInTheDocument()
+  expect(screen.getByText('1 of 4 lessons passed')).toBeInTheDocument()
+})
+
+test('level tabs switch the visible lessons', async () => {
+  renderList()
+  await screen.findByText('Short flags')
+  expect(screen.queryByText('First commands')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Commands/ }))
+  expect(screen.getByText('First commands')).toBeInTheDocument()
+  expect(screen.queryByText('Short flags')).not.toBeInTheDocument()
+})
+
+test('unknown language shows the API error', async () => {
+  render(
+    <MemoryRouter initialEntries={['/learn/cobol']}>
+      <Routes>
+        <Route path="/learn/:slug" element={<LessonListPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  expect(await screen.findByText('Not found')).toBeInTheDocument()
+})

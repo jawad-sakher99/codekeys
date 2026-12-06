@@ -1,34 +1,33 @@
-import { useState } from 'react'
+import { Link, Route, Routes } from 'react-router'
 import ApiStatus from './components/ApiStatus'
-import ResultsScreen from './components/ResultsScreen'
-import TypingScreen from './components/TypingScreen'
-import type { Result } from './engine/metrics'
-import { SAMPLE_LESSON } from './lesson/sample'
+import HomePage from './pages/HomePage'
+import LessonListPage from './pages/LessonListPage'
+import LessonPage from './pages/LessonPage'
 
 export default function App() {
-  const [result, setResult] = useState<Result | null>(null)
-  // bumping the key remounts TypingScreen with fresh state
-  const [run, setRun] = useState(0)
-  const redo = () => {
-    setResult(null)
-    setRun((n) => n + 1)
-  }
-
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-border">
         <div className="mx-auto max-w-5xl px-6 h-14 flex items-center">
-          <span className="font-mono font-semibold">
+          <Link to="/" className="font-mono font-semibold">
             <span className="text-accent">&gt;_</span> CodeKeys
-          </span>
+          </Link>
         </div>
       </header>
-      <main className="flex-1 mx-auto max-w-5xl w-full px-6 py-16">
-        {result ? (
-          <ResultsScreen result={result} onRedo={redo} />
-        ) : (
-          <TypingScreen key={run} title={SAMPLE_LESSON.title} items={SAMPLE_LESSON.items} onFinish={setResult} />
-        )}
+      <main className="flex-1 mx-auto max-w-5xl w-full px-6 py-12">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/learn/:slug" element={<LessonListPage />} />
+          <Route path="/lesson/:id" element={<LessonPage />} />
+          <Route
+            path="*"
+            element={
+              <p className="text-muted">
+                Page not found. <Link to="/" className="text-info hover:underline">Go home</Link>
+              </p>
+            }
+          />
+        </Routes>
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto max-w-5xl px-6 h-12 flex items-center">

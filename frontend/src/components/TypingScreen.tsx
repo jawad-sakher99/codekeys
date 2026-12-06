@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { backspace, createEngine, isComplete, typeKey, type EngineState } from '../engine/engine'
 import { elapsed, newStopwatch, pauseWatch, startWatch, summarize, type Result } from '../engine/metrics'
-import type { Item } from '../lesson/sample'
+import type { Item } from '../api'
 import CodeView from './CodeView'
 
 type Phase = 'typing' | 'explain'
