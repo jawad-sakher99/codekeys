@@ -1,0 +1,120 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Attempt, Lesson
+from app.routers.progress import stars_for, typed_char_range
+from app.seed.schema import LanguageIn
+from app.seed.seed import seed
+
+# 8 items of 10 chars each = 80 typed chars; at 60 s that is exactly 16 WPM
+ITEMS = [{"text": f"git log -{i}", "explanation": "Shows the last commits."} for i in range(8)]
+
+
+@pytest.fixture
+def lessons(db: Session) -> dict[str, int]:
+    seed(db, [LanguageIn.model_validate({
+        "slug": "git", "name": "Git", "position": 1,
+        "lessons": [{"level": 1, "key": f"git-{n}", "title": f"Lesson {n}", "items": ITEMS} for n in (1, 2, 3)],
+    })])
+    return dict(db.execute(select(Lesson.key, Lesson.id)).all())
+
+
+@pytest.fixture
+def user(client: TestClient) -> None:
+    body = {"username": "ada", "email": "ada@example.com", "password": "correct horse"}
+    assert client.post("/auth/register", json=body).status_code == 201
+
+
+def run(lesson_id: int, **over) -> dict:
+    return {"lesson_id": lesson_id, "wpm": 16, "raw_wpm": 17, "accuracy": 96.5, "errors": 3,
+            "duration_ms": 60_000, "missed_keys": {"g": 2, "-": 1}, **over}
+
+
+def test_typed_char_range_excludes_auto_indent():
+    assert typed_char_range(["ab"]) == (2, 2)
+    # "if x:\n    y" is 11 chars; the 4 spaces are filled in by auto-indent
+    assert typed_char_range(["if x:\n    y", "z"]) == (8, 12)
+
+
+@pytest.mark.parametrize(("acc", "stars"), [(100, 3), (98, 3), (97.9, 2), (95, 2), (90, 1), (89.9, 0)])
+def test_stars_match_the_frontend_rule(acc: float, stars: int):
+    assert stars_for(acc) == stars
+
+
+def test_save_an_attempt_returns_stars_and_progress(client: TestClient, db: Session, lessons, user):
+    response = client.post("/attempts", json=run(lessons["git-1"]))
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["stars"] == 2
+    assert body["progress"] == {"git-1": {"stars": 2, "bestWpm": 16, "bestAccuracy": 96.5}}
+    attempt = db.scalar(select(Attempt))
+    assert (attempt.verified, attempt.missed_keys, attempt.mode) == (True, {"g": 2, "-": 1}, "lesson")
+
+
+def test_progress_keeps_the_best_wpm_and_accuracy(client: TestClient, lessons, user):
+    client.post("/attempts", json=run(lessons["git-1"], wpm=16, accuracy=99))
+    client.post("/attempts", json=run(lessons["git-1"], wpm=24, raw_wpm=25, duration_ms=40_000, accuracy=91))
+    assert client.get("/progress").json() == {"git-1": {"stars": 3, "bestWpm": 24, "bestAccuracy": 99}}
+
+
+def test_attempts_need_login(client: TestClient, lessons):
+    assert client.post("/attempts", json=run(lessons["git-1"])).status_code == 401
+    assert client.get("/progress").status_code == 401
+
+
+def test_a_locked_lesson_cannot_be_saved_until_the_previous_one_passes(client: TestClient, lessons, user):
+    assert client.post("/attempts", json=run(lessons["git-2"])).json()["detail"] == "Lesson is locked"
+    client.post("/attempts", json=run(lessons["git-1"], accuracy=85))  # a fail does not unlock
+    assert client.post("/attempts", json=run(lessons["git-2"])).status_code == 403
+    client.post("/attempts", json=run(lessons["git-1"]))
+    assert client.post("/attempts", json=run(lessons["git-2"])).status_code == 201
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"wpm": 30},  # 80 chars in 60 s is 16 WPM, not 30
+        {"wpm": 14},
+        {"wpm": 251, "raw_wpm": 260},  # over the cap
+        {"duration_ms": 1000, "wpm": 960},  # 80 chars in 1 s: impossible
+        {"raw_wpm": 10},  # raw counts every keystroke, so it is never below WPM
+        {"accuracy": 100.5},
+        {"accuracy": -1},
+        {"duration_ms": 0},
+        {"missed_keys": {"too-long": 1}},
+    ],
+)
+def test_implausible_attempts_are_rejected(client: TestClient, db: Session, lessons, user, over: dict):
+    assert client.post("/attempts", json=run(lessons["git-1"], **over)).status_code == 422
+    assert db.scalar(select(Attempt)) is None
+
+
+def test_unknown_lesson_is_404(client: TestClient, lessons, user):
+    assert client.post("/attempts", json=run(999_999)).status_code == 404
+
+
+def test_import_guest_progress_keeps_the_best_and_is_never_verified(client: TestClient, db: Session, lessons, user):
+    client.post("/attempts", json=run(lessons["git-1"], accuracy=99))
+    guest = {
+        "git-1": {"stars": 1, "bestWpm": 10, "bestAccuracy": 91},  # worse than the account: skipped
+        "git-2": {"stars": 2, "bestWpm": 40, "bestAccuracy": 96},
+        "gone-lesson": {"stars": 3, "bestWpm": 50, "bestAccuracy": 100},  # no such lesson: ignored
+    }
+    response = client.post("/progress/import", json=guest)
+    assert response.status_code == 200
+    assert response.json() == {
+        "git-1": {"stars": 3, "bestWpm": 16, "bestAccuracy": 99},
+        "git-2": {"stars": 2, "bestWpm": 40, "bestAccuracy": 96},
+    }
+    imported = db.scalars(select(Attempt).where(Attempt.lesson_id == lessons["git-2"])).one()
+    assert imported.verified is False
+    assert len(db.scalars(select(Attempt)).all()) == 2
+    # the imported pass unlocks the next lesson
+    assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 201
+
+
+def test_import_rejects_impossible_values(client: TestClient, lessons, user):
+    bad = {"git-1": {"stars": 3, "bestWpm": 999, "bestAccuracy": 100}}
+    assert client.post("/progress/import", json=bad).status_code == 422

@@ -1,0 +1,112 @@
+"""Saving finished lessons and reading a user's progress.
+
+The browser measures a run; the server never trusts those numbers blindly. See `check_attempt`.
+"""
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.deps import DB, CurrentUser
+from app.models import Attempt, Lesson, User
+from app.schemas import AttemptIn, AttemptOut, ProgressIn, ProgressOut
+
+router = APIRouter(tags=["progress"])
+
+PASS_ACCURACY = 90  # same rule as the frontend (engine/metrics.ts)
+
+
+def stars_for(accuracy: float) -> int:
+    return 3 if accuracy >= 98 else 2 if accuracy >= 95 else 1 if accuracy >= PASS_ACCURACY else 0
+
+
+def _wpm(chars: int, ms: int) -> int:
+    # same formula as the frontend: 5 chars = 1 word; JS Math.round rounds .5 up
+    return int(chars / 5 / (ms / 60000) + 0.5)
+
+
+def typed_char_range(texts: list[str]) -> tuple[int, int]:
+    """How many characters the user typed to finish these items: auto-indent fills the leading
+    spaces of lines after the first for free, so the count lies between these two numbers."""
+    total = sum(len(t) for t in texts)
+    free = sum(len(line) - len(line.lstrip(" ")) for t in texts for line in t.split("\n")[1:])
+    return total - free, total
+
+
+def check_attempt(body: AttemptIn, texts: list[str]) -> str | None:
+    """Why this attempt cannot be real, or None if it is plausible."""
+    low, high = typed_char_range(texts)
+    if not _wpm(low, body.duration_ms) - 1 <= body.wpm <= _wpm(high, body.duration_ms) + 1:
+        return "WPM does not match the lesson length and duration"
+    if body.raw_wpm < body.wpm:
+        return "Raw WPM cannot be lower than WPM"
+    return None
+
+
+def user_progress(db: Session, user: User) -> dict[str, ProgressOut]:
+    rows = db.execute(
+        select(Lesson.key, func.max(Attempt.wpm), func.max(Attempt.accuracy))
+        .join(Attempt, Attempt.lesson_id == Lesson.id)
+        .where(Attempt.user_id == user.id, Attempt.mode == "lesson")
+        .group_by(Lesson.key)
+    )
+    return {key: ProgressOut(stars=stars_for(acc), bestWpm=wpm, bestAccuracy=acc) for key, wpm, acc in rows}
+
+
+def _is_unlocked(db: Session, user: User, lesson: Lesson) -> bool:
+    previous = db.scalar(
+        select(Lesson.id).where(Lesson.language_id == lesson.language_id, Lesson.position < lesson.position)
+        .order_by(Lesson.position.desc()).limit(1)
+    )
+    if previous is None:
+        return True
+    return bool(db.scalar(
+        select(Attempt.id).where(
+            Attempt.user_id == user.id, Attempt.lesson_id == previous, Attempt.accuracy >= PASS_ACCURACY
+        ).limit(1)
+    ))
+
+
+@router.get("/progress")
+def get_progress(user: CurrentUser, db: DB) -> dict[str, ProgressOut]:
+    return user_progress(db, user)
+
+
+@router.post("/attempts", status_code=201)
+def save_attempt(body: AttemptIn, user: CurrentUser, db: DB) -> AttemptOut:
+    lesson = db.scalar(select(Lesson).where(Lesson.id == body.lesson_id).options(selectinload(Lesson.items)))
+    if lesson is None:
+        raise HTTPException(404, "Lesson not found")
+    if not _is_unlocked(db, user, lesson):
+        raise HTTPException(403, "Lesson is locked")
+    if (problem := check_attempt(body, [item.text for item in lesson.items])) is not None:
+        raise HTTPException(422, problem)
+    attempt = Attempt(
+        user_id=user.id, lesson_id=lesson.id, language_id=lesson.language_id, mode="lesson",
+        wpm=body.wpm, raw_wpm=body.raw_wpm, accuracy=body.accuracy, errors=body.errors,
+        duration_ms=body.duration_ms, missed_keys=body.missed_keys,
+        verified=True,  # passed the checks above: may rank on the leaderboard
+    )
+    db.add(attempt)
+    db.commit()
+    return AttemptOut(id=attempt.id, stars=stars_for(body.accuracy), progress=user_progress(db, user))
+
+
+@router.post("/progress/import")
+def import_guest_progress(body: dict[str, ProgressIn], user: CurrentUser, db: DB) -> dict[str, ProgressOut]:
+    """Keep what a guest did before logging in. Only the best scores were kept in the browser, with no
+    timing to check, so these rows unlock lessons but are never verified (never on the leaderboard)."""
+    if len(body) > 1000:
+        raise HTTPException(422, "Too many lessons")
+    best = user_progress(db, user)
+    lessons = db.execute(select(Lesson.key, Lesson.id, Lesson.language_id).where(Lesson.key.in_(body))).all()
+    for key, lesson_id, language_id in lessons:
+        entry, have = body[key], best.get(key)
+        if have and have.bestAccuracy >= entry.bestAccuracy and have.bestWpm >= entry.bestWpm:
+            continue  # the account already has a result at least as good
+        db.add(Attempt(
+            user_id=user.id, lesson_id=lesson_id, language_id=language_id, mode="lesson",
+            wpm=entry.bestWpm, accuracy=entry.bestAccuracy, verified=False,
+        ))
+    db.commit()
+    return user_progress(db, user)

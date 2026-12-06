@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, EmailStr, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, field_validator
 
 
 class LanguageOut(BaseModel):
@@ -68,3 +68,40 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: str
+
+
+MAX_WPM = 250
+
+
+class AttemptIn(BaseModel):
+    """A finished lesson, as measured by the browser. The server re-checks it before saving."""
+
+    lesson_id: int
+    wpm: int = Field(ge=0, le=MAX_WPM)
+    raw_wpm: int = Field(ge=0, le=1000)
+    accuracy: float = Field(ge=0, le=100)
+    errors: int = Field(ge=0, le=100_000)
+    duration_ms: int = Field(gt=0, le=6 * 3600 * 1000)
+    missed_keys: dict[Annotated[str, StringConstraints(min_length=1, max_length=2)], Annotated[int, Field(ge=1)]] = (
+        Field(default_factory=dict, max_length=200)
+    )
+
+
+class ProgressOut(BaseModel):
+    """Best result for one lesson; same shape as the guest progress the browser keeps."""
+
+    stars: int
+    bestWpm: int  # noqa: N815 (matches the frontend's LessonProgress)
+    bestAccuracy: float  # noqa: N815
+
+
+class ProgressIn(BaseModel):
+    stars: int = Field(ge=0, le=3)
+    bestWpm: int = Field(ge=0, le=MAX_WPM)  # noqa: N815
+    bestAccuracy: float = Field(ge=0, le=100)  # noqa: N815
+
+
+class AttemptOut(BaseModel):
+    id: int
+    stars: int
+    progress: dict[str, ProgressOut]
