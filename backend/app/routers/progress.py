@@ -4,12 +4,12 @@ The browser measures a run; the server never trusts those numbers blindly. See `
 """
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import Integer, func, select, true
 from sqlalchemy.orm import Session, selectinload
 
 from app.deps import DB, CurrentUser
-from app.models import Attempt, Lesson, User
-from app.schemas import AttemptIn, AttemptOut, ProgressIn, ProgressOut
+from app.models import Attempt, Language, Lesson, User
+from app.schemas import AttemptIn, AttemptOut, HistoryPoint, LanguageStats, ProgressIn, ProgressOut, StatsOut
 
 router = APIRouter(tags=["progress"])
 
@@ -122,3 +122,50 @@ def import_guest_progress(body: dict[str, ProgressIn], user: CurrentUser, db: DB
         ))
     db.commit()
     return user_progress(db, user)
+
+
+@router.get("/stats")
+def get_stats(user: CurrentUser, db: DB) -> StatsOut:
+    """Progress page. Numbers (WPM, history, missed keys) use verified attempts only; "lessons passed"
+    also counts imported guest results, because those unlock lessons too."""
+    progress = user_progress(db, user)
+    verified = (Attempt.user_id == user.id) & Attempt.verified
+    per_language = {
+        lang_id: (best, tests)
+        for lang_id, best, tests in db.execute(
+            select(
+                Attempt.language_id,
+                func.max(Attempt.wpm),
+                func.count().filter(Attempt.mode == "test"),
+            ).where(verified).group_by(Attempt.language_id)
+        )
+    }
+    lessons = db.execute(
+        select(Language.id, Language.slug, Language.name, Lesson.key)
+        .join(Lesson, isouter=True)
+        .order_by(Language.position)
+    ).all()
+    languages: dict[int, LanguageStats] = {}
+    for lang_id, slug, name, key in lessons:
+        best, tests = per_language.get(lang_id, (None, 0))
+        stats = languages.setdefault(lang_id, LanguageStats(
+            slug=slug, name=name, lesson_count=0, lessons_passed=0, best_wpm=best, tests_taken=tests))
+        if key is not None:
+            stats.lesson_count += 1
+            if key in progress and progress[key].stars >= 1:
+                stats.lessons_passed += 1
+
+    recent = db.execute(
+        select(Attempt.created_at, Language.slug, Attempt.mode, Attempt.wpm, Attempt.accuracy)
+        .join(Language).where(verified).order_by(Attempt.created_at.desc(), Attempt.id.desc()).limit(50)
+    ).all()
+    history = [HistoryPoint(created_at=c, language=s, mode=m, wpm=w, accuracy=a) for c, s, m, w, a in reversed(recent)]
+
+    # missed_keys is JSONB {"key": count}: expand every attempt's object into rows and add them up in SQL
+    key_value = func.jsonb_each_text(Attempt.missed_keys).table_valued("key", "value")
+    total = func.sum(key_value.c.value.cast(Integer))
+    missed = db.execute(
+        select(key_value.c.key, total).select_from(Attempt).join(key_value, true())
+        .where(verified).group_by(key_value.c.key).order_by(total.desc(), key_value.c.key).limit(10)
+    ).all()
+    return StatsOut(languages=list(languages.values()), history=history, missed_keys=[(k, n) for k, n in missed])

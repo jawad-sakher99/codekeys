@@ -1,5 +1,6 @@
 """API response shapes. Kept separate from the ORM models so the API never leaks columns by accident."""
 
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, StringConstraints, field_validator
@@ -125,3 +126,26 @@ class TestAttemptIn(BaseModel):
     missed_keys: dict[Annotated[str, StringConstraints(min_length=1, max_length=2)], Annotated[int, Field(ge=1)]] = (
         Field(default_factory=dict, max_length=200)
     )
+
+
+class LanguageStats(BaseModel):
+    slug: str
+    name: str
+    lesson_count: int
+    lessons_passed: int
+    best_wpm: int | None  # verified attempts only (lessons and tests)
+    tests_taken: int
+
+
+class HistoryPoint(BaseModel):
+    created_at: datetime
+    language: str
+    mode: str
+    wpm: int
+    accuracy: float
+
+
+class StatsOut(BaseModel):
+    languages: list[LanguageStats]
+    history: list[HistoryPoint]  # oldest first, the last 50 verified attempts
+    missed_keys: list[tuple[str, int]]  # top 10, most missed first

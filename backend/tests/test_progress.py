@@ -128,3 +128,26 @@ def test_import_cannot_open_lessons_out_of_order(client: TestClient, db: Session
 def test_import_rejects_impossible_values(client: TestClient, lessons, user):
     bad = {"git-1": {"stars": 3, "bestWpm": 999, "bestAccuracy": 100}}
     assert client.post("/progress/import", json=bad).status_code == 422
+
+
+def test_stats_use_verified_attempts_only(client: TestClient, lessons, user):
+    client.post("/attempts", json=run(lessons["git-1"], missed_keys={"g": 2, "-": 1}))
+    client.post("/attempts", json=run(lessons["git-2"], wpm=24, raw_wpm=25, duration_ms=40_000, accuracy=99,
+                                      missed_keys={"g": 1, "l": 4}))
+    # an imported guest result: counts as passed, never in the numbers
+    client.post("/progress/import", json={"git-3": {"stars": 3, "bestWpm": 200, "bestAccuracy": 100}})
+
+    stats = client.get("/stats").json()
+    assert stats["languages"] == [
+        {"slug": "git", "name": "Git", "lesson_count": 3, "lessons_passed": 3, "best_wpm": 24, "tests_taken": 0}
+    ]
+    assert [(p["wpm"], p["accuracy"], p["mode"]) for p in stats["history"]] == [(16, 96.5, "lesson"), (24, 99, "lesson")]
+    assert stats["missed_keys"] == [["l", 4], ["g", 3], ["-", 1]]
+
+
+def test_stats_empty_state_and_login_required(client: TestClient, lessons, user):
+    stats = client.get("/stats").json()
+    assert stats["history"] == [] and stats["missed_keys"] == []
+    assert stats["languages"][0]["best_wpm"] is None
+    client.post("/auth/logout")
+    assert client.get("/stats").status_code == 401
