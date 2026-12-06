@@ -1,0 +1,287 @@
+{
+  "slug": "git",
+  "name": "Git & GitHub CLI",
+  "position": 1,
+  "lessons": [
+    {
+      "level": 1,
+      "title": "Short flags",
+      "items": [
+        { "text": "-m", "explanation": "Message: gives the commit message inline, as in git commit -m \"...\"." },
+        { "text": "-a", "explanation": "All: with git commit, stages every modified tracked file before committing." },
+        { "text": "-b", "explanation": "Branch: with git checkout, creates a new branch before switching to it." },
+        { "text": "-c", "explanation": "Create: with git switch, creates the branch and switches to it in one step." },
+        { "text": "-u", "explanation": "Upstream: with git push, remembers the remote branch so later pushes need no arguments." },
+        { "text": "-v", "explanation": "Verbose: shows more detail, e.g. git remote -v lists the remote URLs." },
+        { "text": "-p", "explanation": "Patch: shows or picks changes hunk by hunk, e.g. git add -p or git log -p." },
+        { "text": "-d", "explanation": "Delete: git branch -d removes a branch that is already merged." },
+        { "text": "-D", "explanation": "Force delete: removes a branch even if it is not merged. Use with care." },
+        { "text": "-n", "explanation": "Dry run for git clean: lists what would be deleted without deleting anything." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Refs and revisions",
+      "items": [
+        { "text": "HEAD", "explanation": "The commit you are on right now, usually the tip of the current branch." },
+        { "text": "HEAD~1", "explanation": "The parent of HEAD: one commit back. HEAD~3 is three commits back." },
+        { "text": "HEAD^", "explanation": "Also the first parent of HEAD; same as HEAD~1 for normal commits." },
+        { "text": "origin/main", "explanation": "Your local copy of the main branch on the remote called origin, updated by fetch." },
+        { "text": "main..feature", "explanation": "Commits that are on feature but not on main, e.g. in git log main..feature." },
+        { "text": "@{u}", "explanation": "The upstream of the current branch, e.g. git diff @{u} compares with the remote." },
+        { "text": "stash@{0}", "explanation": "The most recent stash entry; stash@{1} is the one before it." },
+        { "text": "v1.0.0", "explanation": "A tag name: a fixed label on one commit, usually a release." },
+        { "text": ".", "explanation": "The current folder: git add . stages everything below it." },
+        { "text": "--", "explanation": "Ends the options; what follows are file paths, as in git restore -- app.py." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Long options",
+      "items": [
+        { "text": "--oneline", "explanation": "Prints each commit on one line: short hash and message." },
+        { "text": "--graph", "explanation": "Draws the branch and merge history as ASCII lines next to the log." },
+        { "text": "--all", "explanation": "Includes every branch, not just the current one." },
+        { "text": "--staged", "explanation": "Works on the staging area: git diff --staged shows what will be committed." },
+        { "text": "--soft", "explanation": "With git reset: moves the branch back but keeps your changes staged." },
+        { "text": "--hard", "explanation": "With git reset: also throws away uncommitted changes. They cannot be recovered." },
+        { "text": "--amend", "explanation": "Replaces the last commit with a new one, e.g. to fix its message." },
+        { "text": "--no-edit", "explanation": "Keeps the existing commit message instead of opening the editor." },
+        { "text": "--force-with-lease", "explanation": "Force-pushes only if nobody else pushed meanwhile: the safe way to push a rebase." },
+        { "text": "--global", "explanation": "With git config: saves the setting for your user, in every repository." },
+        { "text": "--prune", "explanation": "With git fetch: removes local copies of branches deleted on the remote." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "gh options and file names",
+      "items": [
+        { "text": "--title", "explanation": "Sets the title of a pull request or issue created with gh." },
+        { "text": "--body", "explanation": "Sets the description text of a pull request or issue." },
+        { "text": "--base", "explanation": "The branch a pull request will merge into, usually main." },
+        { "text": "--web", "explanation": "Opens the page in your browser instead of printing it in the terminal." },
+        { "text": "--public", "explanation": "With gh repo create: anyone can see the new repository." },
+        { "text": "--private", "explanation": "With gh repo create: only you and invited people can see it." },
+        { "text": "--fill", "explanation": "Fills the pull request title and body from your commit messages." },
+        { "text": "--squash", "explanation": "With gh pr merge: combines all PR commits into one commit on main." },
+        { "text": ".gitignore", "explanation": "File listing paths Git should not track, like node_modules/ or .env." },
+        { "text": "README.md", "explanation": "The project's front page on GitHub, written in Markdown." },
+        { "text": "origin", "explanation": "The default name of the remote you cloned from or pushed to first." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "First commands",
+      "items": [
+        { "text": "git init", "explanation": "Turns the current folder into a new Git repository (creates .git/)." },
+        { "text": "git status", "explanation": "Shows changed, staged and untracked files. Run it before every commit." },
+        { "text": "git add .", "explanation": "Stages every change in the current folder for the next commit." },
+        { "text": "git diff", "explanation": "Shows line-by-line changes that are not staged yet." },
+        { "text": "git commit", "explanation": "Saves the staged changes as a commit; opens your editor for the message." },
+        { "text": "git log", "explanation": "Lists commits from newest to oldest with author, date and message." },
+        { "text": "git show", "explanation": "Shows the last commit: its message and the exact changes it made." },
+        { "text": "git log --oneline", "explanation": "A compact history: one line per commit. Good for finding a hash fast." },
+        { "text": "git config --list", "explanation": "Prints all Git settings in effect, such as your name and email." },
+        { "text": "git help commit", "explanation": "Opens the manual page for a command, here git commit." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Branches",
+      "items": [
+        { "text": "git branch", "explanation": "Lists local branches; the current one is marked with *." },
+        { "text": "git branch -a", "explanation": "Lists local and remote-tracking branches." },
+        { "text": "git switch main", "explanation": "Moves to the main branch and updates your files to match it." },
+        { "text": "git switch -c feature", "explanation": "Creates a branch called feature from where you are and switches to it." },
+        { "text": "git switch -", "explanation": "Goes back to the branch you were on before, like cd -." },
+        { "text": "git merge feature", "explanation": "Brings the commits of feature into the current branch." },
+        { "text": "git rebase main", "explanation": "Replays your branch's commits on top of main for a straight history." },
+        { "text": "git branch -d feature", "explanation": "Deletes the branch feature after it has been merged." },
+        { "text": "git branch -m main", "explanation": "Renames the current branch to main." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Remotes",
+      "items": [
+        { "text": "git remote -v", "explanation": "Lists your remotes and their fetch and push URLs." },
+        { "text": "git fetch", "explanation": "Downloads new commits from the remote without changing your files." },
+        { "text": "git pull", "explanation": "Fetches and then merges the remote branch into yours." },
+        { "text": "git push", "explanation": "Uploads your commits to the upstream branch on the remote." },
+        { "text": "git pull --rebase", "explanation": "Fetches, then puts your local commits on top instead of making a merge commit." },
+        { "text": "git fetch --prune", "explanation": "Fetches and removes remote-tracking branches deleted on the server." },
+        { "text": "git branch -vv", "explanation": "Shows each branch with its upstream and how far ahead or behind it is." },
+        { "text": "git remote show origin", "explanation": "Details of the remote origin: URL, branches and what push and pull track." },
+        { "text": "git clone", "explanation": "Copies a remote repository to your machine, history included." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Undo and stash",
+      "items": [
+        { "text": "git restore app.py", "explanation": "Discards unstaged changes in app.py and goes back to the last commit." },
+        { "text": "git restore --staged app.py", "explanation": "Unstages app.py but keeps your edits in the file." },
+        { "text": "git stash", "explanation": "Puts your uncommitted changes aside so you get a clean working tree." },
+        { "text": "git stash list", "explanation": "Shows the saved stashes, newest first." },
+        { "text": "git stash pop", "explanation": "Re-applies the latest stash and removes it from the list." },
+        { "text": "git reset --soft HEAD~1", "explanation": "Undoes the last commit but keeps its changes staged, ready to recommit." },
+        { "text": "git revert HEAD", "explanation": "Adds a new commit that undoes the last one. Safe on shared branches." },
+        { "text": "git commit --amend", "explanation": "Rewrites the last commit with what is staged now; only before pushing." },
+        { "text": "git reflog", "explanation": "Lists where HEAD has been: the way to find 'lost' commits." },
+        { "text": "git clean -n", "explanation": "Shows which untracked files git clean would delete, without deleting." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "GitHub CLI basics",
+      "items": [
+        { "text": "gh auth login", "explanation": "Signs the gh tool in to your GitHub account (browser or token)." },
+        { "text": "gh auth status", "explanation": "Shows which GitHub account gh is signed in as." },
+        { "text": "gh repo create", "explanation": "Creates a new GitHub repository; asks questions when run without options." },
+        { "text": "gh repo clone owner/repo", "explanation": "Clones a GitHub repository by its short owner/name." },
+        { "text": "gh repo view --web", "explanation": "Opens the current repository's GitHub page in the browser." },
+        { "text": "gh pr create", "explanation": "Opens a pull request from the current branch." },
+        { "text": "gh pr list", "explanation": "Lists open pull requests in this repository." },
+        { "text": "gh pr view", "explanation": "Shows the pull request of the current branch: status, checks, reviews." },
+        { "text": "gh pr checkout 42", "explanation": "Checks out pull request #42 locally so you can test it." },
+        { "text": "gh run list", "explanation": "Lists recent GitHub Actions runs and whether they passed." },
+        { "text": "gh run view --log", "explanation": "Prints the full log of a workflow run, to see why CI failed." },
+        { "text": "gh issue list", "explanation": "Lists open issues in this repository." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Set up a repository",
+      "items": [
+        { "text": "git config --global user.name \"Ada Lovelace\"", "explanation": "Sets the name written into every commit you make." },
+        { "text": "git config --global user.email \"ada@example.com\"", "explanation": "Sets your commit email; use the one linked to GitHub." },
+        { "text": "git config --global init.defaultBranch main", "explanation": "Makes git init name the first branch main." },
+        { "text": "git init my-project", "explanation": "Creates the folder my-project and a new repository inside it." },
+        { "text": "git clone https://github.com/octocat/Hello-World.git", "explanation": "Downloads a full copy of a GitHub repository into Hello-World/." },
+        { "text": "git remote add origin https://github.com/ada/my-project.git", "explanation": "Links your local repository to a GitHub repository named origin." },
+        { "text": "git add README.md .gitignore", "explanation": "Stages exactly these two files and nothing else." },
+        { "text": "git commit -m \"Initial commit\"", "explanation": "Makes the first commit with a short message." },
+        { "text": "git push -u origin main", "explanation": "Uploads main and sets origin/main as its upstream for later pushes." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Daily commits",
+      "items": [
+        { "text": "git add src/app.py", "explanation": "Stages one file, so the commit only contains what belongs together." },
+        { "text": "git commit -m \"Fix login redirect\"", "explanation": "Commit messages say what the change does, in the imperative." },
+        { "text": "git commit -am \"Update README\"", "explanation": "Stages all modified tracked files and commits them. New files are not included." },
+        { "text": "git diff --staged", "explanation": "Reviews exactly what the next commit will contain." },
+        { "text": "git log --oneline --graph --all", "explanation": "Compact picture of all branches and where they split and merge." },
+        { "text": "git log -p -2", "explanation": "Shows the last two commits with their full diffs." },
+        { "text": "git show HEAD~1", "explanation": "Shows the commit before the last one, with its changes." },
+        { "text": "git log --author=\"Ada\"", "explanation": "Lists only commits whose author matches Ada." },
+        { "text": "git blame src/app.py", "explanation": "Shows who last changed each line of the file, and in which commit." },
+        { "text": "git commit --amend --no-edit", "explanation": "Adds the staged changes to the last commit and keeps its message." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Branch workflow",
+      "items": [
+        { "text": "git switch -c feature/login", "explanation": "Starts a feature branch; the slash groups branch names by type." },
+        { "text": "git push -u origin feature/login", "explanation": "Publishes the branch to GitHub and tracks it." },
+        { "text": "git fetch origin", "explanation": "Gets the latest commits from GitHub without touching your branch." },
+        { "text": "git rebase origin/main", "explanation": "Moves your branch on top of the newest main before opening a PR." },
+        { "text": "git push --force-with-lease", "explanation": "Pushes the rebased branch; refuses if someone else pushed in the meantime." },
+        { "text": "git switch main", "explanation": "Goes back to main once the feature is done." },
+        { "text": "git pull --ff-only", "explanation": "Updates main only if no merge commit is needed; stops otherwise." },
+        { "text": "git merge --no-ff feature/login", "explanation": "Merges with a merge commit even when a fast-forward was possible." },
+        { "text": "git branch -d feature/login", "explanation": "Deletes the merged local branch." },
+        { "text": "git push origin --delete feature/login", "explanation": "Deletes the branch on GitHub too." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Fix mistakes",
+      "items": [
+        { "text": "git restore --staged secrets.txt", "explanation": "Takes a file out of the next commit before it is committed." },
+        { "text": "git restore -- src/app.py", "explanation": "Throws away your edits to this file. They cannot be recovered." },
+        { "text": "git reset --soft HEAD~1", "explanation": "Undoes the last local commit; its changes stay staged." },
+        { "text": "git revert a1b2c3d", "explanation": "Undoes commit a1b2c3d with a new commit; history is not rewritten." },
+        { "text": "git stash push -m \"wip: login form\"", "explanation": "Stashes your changes with a label so you can find them later." },
+        { "text": "git stash apply stash@{1}", "explanation": "Applies an older stash but keeps it in the list." },
+        { "text": "git cherry-pick a1b2c3d", "explanation": "Copies one commit from another branch onto the current one." },
+        { "text": "git rm --cached .env", "explanation": "Stops tracking .env but keeps the file on disk. Add it to .gitignore too." },
+        { "text": "git reset --hard origin/main", "explanation": "Makes your branch exactly like the remote. Deletes local commits and changes." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "GitHub CLI in practice",
+      "items": [
+        { "text": "gh repo create my-project --public --source=. --push", "explanation": "Creates a public GitHub repo from the current folder and pushes it." },
+        { "text": "gh pr create --title \"Add login form\" --body \"Closes #12\"", "explanation": "Opens a PR; 'Closes #12' closes issue 12 when the PR is merged." },
+        { "text": "gh pr create --fill --base main", "explanation": "Opens a PR into main, with title and body taken from your commits." },
+        { "text": "gh pr checks", "explanation": "Shows the CI checks of the current branch's PR and whether they pass." },
+        { "text": "gh pr merge 42 --squash --delete-branch", "explanation": "Squash-merges PR 42 and deletes its branch." },
+        { "text": "gh pr status", "explanation": "Your PRs, PRs waiting for your review, and the current branch's PR." },
+        { "text": "gh issue create --title \"Login fails on Safari\"", "explanation": "Opens a new issue from the terminal." },
+        { "text": "gh run list --limit 5", "explanation": "The five latest workflow runs." },
+        { "text": "gh run view --log-failed", "explanation": "Prints only the logs of the failed steps: the fastest way to debug CI." },
+        { "text": "gh run watch", "explanation": "Follows a running workflow live until it finishes." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Start a project",
+      "items": [
+        { "text": "git init\ngit add .\ngit commit -m \"Initial commit\"", "explanation": "The three steps that put a new project under version control." },
+        { "text": "git remote add origin https://github.com/ada/notes.git\ngit push -u origin main", "explanation": "Connects an existing local repo to an empty GitHub repo and uploads it." },
+        { "text": "gh repo create notes --private --source=. --remote=origin\ngit push -u origin main", "explanation": "Creates the GitHub repo with gh, adds it as origin, then pushes." },
+        { "text": "node_modules/\n.env\n__pycache__/\n*.log", "explanation": "A typical .gitignore: dependencies, secrets, caches and logs stay out of Git." },
+        { "text": "git config --global user.name \"Ada Lovelace\"\ngit config --global user.email \"ada@example.com\"\ngit config --global --list", "explanation": "One-time setup on a new machine, then a check that it worked." },
+        { "text": "git clone https://github.com/ada/notes.git\ncd notes\ngit log --oneline -5", "explanation": "Clone a project, enter it, and look at its recent history." },
+        { "text": "git status\ngit add -p\ngit commit", "explanation": "Review, stage only the hunks you choose, then write the message in the editor." },
+        { "text": "git switch -c docs/readme\ngit add README.md\ngit commit -m \"Add setup steps to README\"", "explanation": "Even a docs change gets its own branch and a clear commit." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Feature branch to pull request",
+      "items": [
+        { "text": "git switch main\ngit pull\ngit switch -c feature/search", "explanation": "Always branch from an up-to-date main." },
+        { "text": "git add src/search.py tests/test_search.py\ngit commit -m \"Add search endpoint\"", "explanation": "Commit the code together with its tests." },
+        { "text": "git push -u origin feature/search\ngh pr create --fill", "explanation": "Publish the branch and open a pull request from it." },
+        { "text": "gh pr checks\ngh pr view --web", "explanation": "Check CI, then open the PR in the browser to read the review comments." },
+        { "text": "git fetch origin\ngit rebase origin/main\ngit push --force-with-lease", "explanation": "Bring the branch up to date with main and update the PR safely." },
+        { "text": "gh pr merge --squash --delete-branch\ngit switch main\ngit pull", "explanation": "Merge the PR, then update your local main." },
+        { "text": "gh pr list --author \"@me\"\ngh pr checkout 57", "explanation": "Find your open PRs and check one out locally." },
+        { "text": "gh pr diff 57\ngh pr review 57 --approve", "explanation": "Read a teammate's changes, then approve the pull request." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Undo safely",
+      "items": [
+        { "text": "git stash\ngit switch main\ngit stash pop", "explanation": "Moves uncommitted work from the wrong branch to main." },
+        { "text": "git log --oneline -3\ngit reset --soft HEAD~1", "explanation": "Check the history, then undo the last local commit and keep its changes." },
+        { "text": "git revert HEAD\ngit push", "explanation": "Undo a commit that is already pushed, without rewriting shared history." },
+        { "text": "git rm --cached .env\necho \".env\" >> .gitignore\ngit commit -m \"Stop tracking .env\"", "explanation": "Stops tracking a secrets file. Rotate the secret too: it is still in history." },
+        { "text": "git reflog\ngit reset --hard HEAD@{2}", "explanation": "Find where HEAD was two moves ago and go back there to recover lost commits." },
+        { "text": "git commit --amend -m \"Fix typo in login form\"\ngit push --force-with-lease", "explanation": "Fix the last message on your own branch and update the remote safely." },
+        { "text": "git merge feature/login\ngit status\ngit add src/app.py\ngit commit", "explanation": "After a merge conflict: see the conflicted files, fix them, stage, then commit." },
+        { "text": "git restore --staged .\ngit restore .", "explanation": "Unstage everything, then discard all local edits. Uncommitted work is lost." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "CI and releases",
+      "items": [
+        { "text": "gh run list --workflow ci.yml\ngh run view --log-failed", "explanation": "Find the latest CI runs and read only the failing steps." },
+        { "text": "gh run list --limit 3\ngh run rerun 1234567890 --failed", "explanation": "Re-run only the failed jobs of a run, e.g. after a flaky test." },
+        { "text": "git tag -a v1.0.0 -m \"First release\"\ngit push origin v1.0.0", "explanation": "Create an annotated release tag and push it to GitHub." },
+        { "text": "git tag --list\ngh release create v1.0.0 --generate-notes", "explanation": "Publish a GitHub release for the tag with notes built from merged PRs." },
+        { "text": "gh run watch\ngh run view --web", "explanation": "Follow the current run live, then open it in the browser." },
+        { "text": "git fetch --tags\ngit switch --detach v1.0.0", "explanation": "Get all tags and look at the code exactly as it was at v1.0.0." },
+        { "text": "gh workflow list\ngh workflow run ci.yml", "explanation": "Start a workflow by hand; it needs a workflow_dispatch trigger." },
+        { "text": "gh secret set API_KEY\ngh secret list", "explanation": "Store a secret for GitHub Actions (gh asks for the value) and list the names." }
+      ]
+    }
+  ]
+}
