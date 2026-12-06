@@ -40,10 +40,10 @@ def test_list_languages_in_order_with_counts(client: TestClient, seeded):
 
 def test_list_lessons_of_a_language(client: TestClient, seeded):
     lessons = client.get("/languages/alpha/lessons").json()
-    assert [(l["position"], l["level"], l["title"], l["item_count"]) for l in lessons] == [
-        (1, 1, "alpha 1", 8),
-        (2, 2, "alpha 2", 9),
-        (3, 3, "alpha 3", 10),
+    assert [(l["position"], l["key"], l["level"], l["title"], l["item_count"]) for l in lessons] == [
+        (1, "alpha-1", 1, "alpha 1", 8),
+        (2, "alpha-2", 2, "alpha 2", 9),
+        (3, "alpha-3", 3, "alpha 3", 10),
     ]
 
 
@@ -60,8 +60,12 @@ def test_get_lesson_with_items_and_next_lesson(client: TestClient, seeded):
     assert lesson["title"] == "alpha 1"
     assert lesson["items"][0] == {"text": "alpha 0", "explanation": "Explains alpha 0."}
     assert len(lesson["items"]) == 8
+    assert lesson["key"] == "alpha-1"
     assert lesson["next_lesson_id"] == second["id"]
-    assert client.get(f"/lessons/{third['id']}").json()["next_lesson_id"] is None
+    assert lesson["previous_lesson_key"] is None  # first lesson: always unlocked
+    last = client.get(f"/lessons/{third['id']}").json()
+    assert last["next_lesson_id"] is None
+    assert last["previous_lesson_key"] == "alpha-2"
 
 
 def test_unknown_lesson_is_404(client: TestClient, seeded):

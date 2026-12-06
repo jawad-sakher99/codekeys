@@ -37,7 +37,8 @@ def list_lessons(slug: str, db: DB) -> list[LessonSummary]:
         .order_by(Lesson.position)
     )
     return [
-        LessonSummary(id=l.id, level=l.level, position=l.position, title=l.title, item_count=n) for l, n in rows
+        LessonSummary(id=l.id, key=l.key, level=l.level, position=l.position, title=l.title, item_count=n)
+        for l, n in rows
     ]
 
 
@@ -48,18 +49,22 @@ def get_lesson(lesson_id: int, db: DB) -> LessonOut:
     )
     if lesson is None:
         raise HTTPException(404, "Lesson not found")
+    same_language = Lesson.language_id == lesson.language_id
     next_id = db.scalar(
-        select(Lesson.id)
-        .where(Lesson.language_id == lesson.language_id, Lesson.position > lesson.position)
-        .order_by(Lesson.position)
-        .limit(1)
+        select(Lesson.id).where(same_language, Lesson.position > lesson.position).order_by(Lesson.position).limit(1)
+    )
+    # the previous lesson's key: the frontend unlocks this lesson once that one is passed
+    previous_key = db.scalar(
+        select(Lesson.key).where(same_language, Lesson.position < lesson.position).order_by(Lesson.position.desc()).limit(1)
     )
     return LessonOut(
         id=lesson.id,
+        key=lesson.key,
         language=lesson.language.slug,
         level=lesson.level,
         position=lesson.position,
         title=lesson.title,
         items=[ItemOut(text=i.text, explanation=i.explanation) for i in lesson.items],
         next_lesson_id=next_id,
+        previous_lesson_key=previous_key,
     )

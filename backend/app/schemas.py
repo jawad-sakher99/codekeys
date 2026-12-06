@@ -11,6 +11,7 @@ class LanguageOut(BaseModel):
 
 class LessonSummary(BaseModel):
     id: int
+    key: str
     level: int
     position: int
     title: str
@@ -24,9 +25,11 @@ class ItemOut(BaseModel):
 
 class LessonOut(BaseModel):
     id: int
+    key: str
     language: str
     level: int
     position: int
     title: str
     items: list[ItemOut]
     next_lesson_id: int | None
+    previous_lesson_key: str | None
