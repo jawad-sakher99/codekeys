@@ -3,4 +3,39 @@
 A typing trainer for programmers: practise typing real **Git & GitHub CLI**, terminal, SQL and Python code,
 with a one-line explanation of every line you type.
 
-Work in progress.
+> Work in progress. Screenshots, features and the live link come later.
+
+## Stack
+
+| Part | Tech |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Vitest |
+| Backend | FastAPI (Python 3.12), pytest |
+| Database | PostgreSQL 16 (Docker for local dev) |
+
+## Run locally
+
+Requirements: Docker Desktop, Python 3.12, Node.js 22+.
+
+```bash
+cp .env.example .env            # once
+docker compose up -d            # PostgreSQL on localhost:5434
+
+# backend (terminal 2)
+cd backend
+py -3.12 -m venv .venv          # once (macOS/Linux: python3.12 -m venv .venv)
+.venv/Scripts/pip install -r requirements-dev.txt   # macOS/Linux: .venv/bin/pip
+.venv/Scripts/uvicorn app.main:app --reload --reload-dir app
+
+# frontend (terminal 3)
+cd frontend
+npm install                     # once
+npm run dev                     # http://localhost:5175
+```
+
+## Tests
+
+```bash
+cd backend && .venv/Scripts/python -m pytest
+cd frontend && npm test
+```

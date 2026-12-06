@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     database_url: str = "postgresql+psycopg://codekeys:codekeys@localhost:5434/codekeys"
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:5175"
 
     @property
     def cors_origin_list(self) -> list[str]:

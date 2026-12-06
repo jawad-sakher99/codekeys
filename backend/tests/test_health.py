@@ -13,8 +13,8 @@ def test_health_returns_ok():
 
 
 def test_cors_allows_frontend_origin():
-    response = client.get("/health", headers={"Origin": "http://localhost:5173"})
-    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    response = client.get("/health", headers={"Origin": "http://localhost:5175"})
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5175"
 
 
 def test_cors_origins_are_split_and_trimmed():
