@@ -29,7 +29,7 @@ function line(r: Row, you: boolean) {
         {you && <span className="ml-2 text-xs text-accent">you</span>}
       </td>
       <td className="py-2 text-right font-mono text-accent">{r.wpm}</td>
-      <td className="py-2 text-right font-mono">{r.accuracy}%</td>
+      <td className="py-2 text-right font-mono">{r.accuracy.toFixed(1)}%</td>
       <td className="hidden py-2 pr-4 text-right text-muted sm:table-cell">
         {new Date(r.created_at).toLocaleDateString()}
       </td>

@@ -18,7 +18,7 @@ test('shows the top rows and your own rank below them', async () => {
   })
   renderPage(<LeaderboardPage />, '/leaderboard', '/leaderboard')
   const rows = await screen.findAllByRole('row')
-  expect(rows.map((r) => r.textContent)).toContain('25adayou4096%' + new Date('2026-12-01T10:00:00Z').toLocaleDateString())
+  expect(rows.map((r) => r.textContent)).toContain('25adayou4096.0%' + new Date('2026-12-01T10:00:00Z').toLocaleDateString())
   expect(within(rows[1]).getByText('bob')).toBeInTheDocument()
 })
 
