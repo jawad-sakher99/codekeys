@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.routers import auth, lessons, progress, typing_test
+from app.routers import auth, leaderboard, lessons, progress, typing_test
 
 app = FastAPI(title="CodeKeys API")
 
@@ -29,6 +29,7 @@ app.include_router(lessons.router)
 app.include_router(auth.router)
 app.include_router(progress.router)
 app.include_router(typing_test.router)
+app.include_router(leaderboard.router)
 
 
 @app.get("/health")

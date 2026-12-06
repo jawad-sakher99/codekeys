@@ -149,3 +149,17 @@ class StatsOut(BaseModel):
     languages: list[LanguageStats]
     history: list[HistoryPoint]  # oldest first, the last 50 verified attempts
     missed_keys: list[tuple[str, int]]  # top 10, most missed first
+
+
+class LeaderboardRow(BaseModel):
+    rank: int
+    username: str  # never the email
+    wpm: int
+    accuracy: float
+    created_at: datetime
+
+
+class LeaderboardOut(BaseModel):
+    language: str
+    entries: list[LeaderboardRow]  # top 20
+    you: LeaderboardRow | None  # the logged-in user's row, also when outside the top 20

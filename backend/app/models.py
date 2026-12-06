@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -74,6 +74,13 @@ class Attempt(Base):
         CheckConstraint("mode IN ('lesson', 'test')", name="ck_attempts_mode"),
         CheckConstraint("accuracy >= 0 AND accuracy <= 100", name="ck_attempts_accuracy"),
         CheckConstraint("wpm >= 0", name="ck_attempts_wpm"),
+        # leaderboard: only the rows that can rank (60 s verified tests at >= 90%), already in ranking order,
+        # so the query reads a small index instead of every attempt
+        Index(
+            "ix_attempts_leaderboard",
+            "language_id", "user_id", text("wpm DESC"), text("accuracy DESC"),
+            postgresql_where=text("mode = 'test' AND duration_ms = 60000 AND verified AND accuracy >= 90"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

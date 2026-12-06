@@ -2,6 +2,7 @@ import { Link, NavLink, Route, Routes } from 'react-router'
 import ApiStatus from './components/ApiStatus'
 import UserMenu from './components/UserMenu'
 import AuthPage from './pages/AuthPage'
+import LeaderboardPage from './pages/LeaderboardPage'
 import ProgressPage from './pages/ProgressPage'
 import TestPage from './pages/TestPage'
 import HomePage from './pages/HomePage'
@@ -10,6 +11,7 @@ import LessonPage from './pages/LessonPage'
 
 const NAV: [string, string][] = [
   ['/test', 'Test'],
+  ['/leaderboard', 'Leaderboard'],
   ['/progress', 'Progress'],
 ]
 
@@ -38,6 +40,7 @@ export default function App() {
           <Route path="/lesson/:id" element={<LessonPage />} />
           <Route path="/test" element={<TestPage />} />
           <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route
