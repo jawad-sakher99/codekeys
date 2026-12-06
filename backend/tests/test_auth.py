@@ -96,9 +96,10 @@ def test_me_without_cookie_is_401(client: TestClient):
     assert client.get("/auth/me").status_code == 401
 
 
-def _token(user_id: int, secret: str, expires_in: timedelta) -> str:
+def _token(user_id: int, secret: str, expires_in: timedelta, typ: str | None = "login") -> str:
     now = datetime.now(UTC)
-    return jwt.encode({"sub": str(user_id), "iat": now, "exp": now + expires_in}, secret, algorithm="HS256")
+    payload = {"sub": str(user_id), "iat": now, "exp": now + expires_in} | ({"typ": typ} if typ else {})
+    return jwt.encode(payload, secret, algorithm="HS256")
 
 
 def test_expired_forged_or_garbage_tokens_are_rejected(client: TestClient):
@@ -108,6 +109,8 @@ def test_expired_forged_or_garbage_tokens_are_rejected(client: TestClient):
         _token(user_id, secret, timedelta(seconds=-10)),  # expired
         _token(user_id, "another-secret-" + "y" * 40, timedelta(days=1)),  # signed by someone else
         "not-a-jwt",
+        _token(user_id, secret, timedelta(days=1), typ=None),  # right key, but not a login token
+        _token(user_id, secret, timedelta(days=1), typ="run"),
     ]:
         client.cookies.clear()  # drop the real session from register
         client.cookies.set(COOKIE_NAME, token)

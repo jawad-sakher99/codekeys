@@ -122,7 +122,10 @@ def save_test(body: TestAttemptIn, user: CurrentUser, db: DB) -> dict[str, int]:
     db.add(attempt)
     try:
         db.commit()
-    except IntegrityError:  # ticket_id is unique: this run was already saved
+    except IntegrityError as e:
         db.rollback()
+        # only the unique ticket_id means "saved twice"; any other integrity error is a real failure
+        if getattr(getattr(e.orig, "diag", None), "constraint_name", None) != "attempts_ticket_id_key":
+            raise
         raise HTTPException(409, "This test was already saved") from None
     return {"id": attempt.id}

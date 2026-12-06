@@ -42,7 +42,10 @@ export default function TimedTest({ items, durationMs, onStart, onFinish }: Prop
     function onKeyDown(e: KeyboardEvent) {
       if (finished.current) return
       // the 100 ms tick may not have noticed yet: a key after the time is up ends the test instead of counting
-      if (startedAt !== null && performance.now() - startedAt >= durationMs) return setNow(performance.now())
+      if (startedAt !== null && performance.now() - startedAt >= durationMs) {
+        e.preventDefault() // no page scroll on Space, no focus jump on Tab
+        return setNow(performance.now())
+      }
       const cur = engines[index]
       let next: EngineState
       if (e.key === 'Backspace') next = backspace(cur)

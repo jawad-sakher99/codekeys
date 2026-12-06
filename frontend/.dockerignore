@@ -1,3 +1,5 @@
 node_modules
 dist
 coverage
+# local env files must never reach the build (Vite would bake VITE_* values into the bundle)
+.env*

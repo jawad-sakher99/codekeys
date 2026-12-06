@@ -20,7 +20,9 @@ async function takeTest() {
   await act(async () => {}) // let the keyboard listener attach
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] })
   ;[...'git'].forEach(press)
+  await act(async () => {}) // the run ticket arrives (its ready time is on the fake clock too)
   act(() => void vi.advanceTimersByTime(30_500))
+  await act(async () => {}) // let the save start before the real clock comes back
   vi.useRealTimers()
 }
 
@@ -59,4 +61,18 @@ test('a rejected save is shown, and switching duration loads a new test', async 
   fireEvent.click(screen.getByRole('button', { name: '60s' }))
   await screen.findByText(/Start typing to begin/)
   expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('seconds=60&run=0'))).toBe(true)
+})
+
+test('a test started before the session loaded says why it was not saved', async () => {
+  let resolveMe!: (r: Response) => void
+  const me = new Promise<Response>((r) => (resolveMe = r))
+  mockApi({ '/auth/me': () => me, '/progress': {}, '/languages': [], '/languages/git/test?seconds=30&run=0': test30 })
+  renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
+  await screen.findByText(/Start typing to begin/)
+  await act(async () => {})
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] })
+  ;[...'git'].forEach(press) // first key while still a guest: no run ticket
+  await act(async () => resolveMe(new Response(JSON.stringify(ada)))) // now logged in
+  act(() => void vi.advanceTimersByTime(30_500))
+  expect(await screen.findByText('Not saved: the test started before you were logged in')).toBeInTheDocument()
 })

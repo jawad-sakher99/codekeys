@@ -13,6 +13,9 @@ interface Test {
   token: string
 }
 
+// the server accepts a result 1.5 s before its own end of the test; keep a margin under that
+const SERVER_SLACK_MS = 1000
+
 const pill = (active: boolean) =>
   `px-3 py-1.5 rounded-md border text-sm ${active ? 'border-accent text-accent' : 'border-border text-muted hover:text-text'}`
 
@@ -26,12 +29,18 @@ export default function TestPage() {
   const [run, setRun] = useState(0)
   const { data: test, error } = useApi<Test>(`/languages/${lang}/test?seconds=${seconds}&run=${run}`)
   const [result, setResult] = useState<{ run: number; value: Result; status: string } | null>(null)
-  // run ticket, asked for on the first key: the server starts its own clock then and binds the test to the user
-  const runTicket = useRef<Promise<{ token: string }> | null>(null)
+  // run ticket, asked for on the first key: the server starts its own clock then and binds the test to the user.
+  // `readyAt` is when the server's clock has surely run the whole test (its start is before our reply came back).
+  const runTicket = useRef<Promise<{ token: string; readyAt: number }> | null>(null)
 
   function start() {
+    runTicket.current = null // never reuse the ticket of an earlier run
     if (!user || !test) return
-    runTicket.current = postJson<{ token: string }>('/tests/start', { token: test.token })
+    const durationMs = test.duration_ms
+    runTicket.current = postJson<{ token: string }>('/tests/start', { token: test.token }).then(({ token }) => ({
+      token,
+      readyAt: performance.now() + durationMs - SERVER_SLACK_MS,
+    }))
     runTicket.current.catch(() => {}) // reported when the result is saved
   }
 
@@ -47,9 +56,16 @@ export default function TestPage() {
   async function finish(value: Result) {
     const thisRun = run
     setResult({ run: thisRun, value, status: user ? 'Saving…' : '' })
-    if (!user || !runTicket.current) return
+    if (!user) return
+    if (!runTicket.current) {
+      setResult((r) => (r?.run === thisRun ? { ...r, status: 'Not saved: the test started before you were logged in' } : r))
+      return
+    }
     try {
-      const { token } = await runTicket.current
+      const { token, readyAt } = await runTicket.current
+      // a slow start request (e.g. the API waking up) means the server's clock started late: wait for it
+      const wait = readyAt - performance.now()
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
       await postJson('/tests/attempts', {
         token,
         wpm: value.wpm,

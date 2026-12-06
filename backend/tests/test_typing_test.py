@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import Attempt, Language
 from app.routers import typing_test
 from app.routers.typing_test import start_limiter
-from app.security import create_token
+from app.security import COOKIE_NAME, create_token
 from app.seed.schema import LanguageIn
 from app.seed.seed import seed
 
@@ -205,3 +205,10 @@ def test_a_language_without_test_items_is_404(client: TestClient, db: Session):
         ],
     )
     assert client.get("/languages/sym/test").json()["detail"] == "No test items for this language"
+
+
+def test_a_run_ticket_is_not_a_login_session(client: TestClient, content, user):
+    token = run_ticket(client)
+    client.cookies.clear()
+    client.cookies.set(COOKIE_NAME, token)
+    assert client.get("/auth/me").status_code == 401

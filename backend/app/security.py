@@ -42,7 +42,7 @@ def check_login(password: str, password_hash: str | None) -> bool:
 def create_token(user_id: int) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
-    payload = {"sub": str(user_id), "iat": now, "exp": now + timedelta(days=settings.token_days)}
+    payload = {"typ": "login", "sub": str(user_id), "iat": now, "exp": now + timedelta(days=settings.token_days)}
     return jwt.encode(payload, settings.jwt_secret, algorithm=ALGORITHM)
 
 
@@ -52,7 +52,8 @@ def user_id_from_token(token: str) -> int | None:
         payload = jwt.decode(
             token, get_settings().jwt_secret, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]}
         )
-        return int(payload["sub"])
+        # every token type is signed with the same key: only a login token may open a session
+        return int(payload["sub"]) if payload.get("typ") == "login" else None
     except (jwt.InvalidTokenError, ValueError):
         return None
 

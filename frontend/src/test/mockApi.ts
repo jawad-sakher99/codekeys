@@ -12,7 +12,7 @@ export function mockApi(routes: Record<string, unknown>) {
     const key = `${method} ${path}` in routes ? `${method} ${path}` : path
     if (!(key in routes)) return new Response(JSON.stringify({ detail: 'Not found' }), { status: 404 })
     const route = routes[key]
-    const body = typeof route === 'function' ? route(init?.body ? JSON.parse(String(init.body)) : undefined) : route
+    const body = await (typeof route === 'function' ? route(init?.body ? JSON.parse(String(init.body)) : undefined) : route)
     if (body instanceof Response) return body
     return body === undefined ? new Response(null, { status: 204 }) : new Response(JSON.stringify(body))
   })
