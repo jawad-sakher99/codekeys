@@ -27,8 +27,14 @@ def _limit(key: str, limiter=auth_limiter) -> None:
 
 
 def _client_ip(request: Request) -> str:
-    # Behind a proxy this is the proxy's IP, so every user would share one limit. At deploy (P9) run
-    # uvicorn --proxy-headers --forwarded-allow-ips=<the proxy only> so the real client IP lands here.
+    """The visitor's IP, for rate limits.
+
+    Production: requests come through Vercel (the origin-secret check in main.py guarantees it), and Vercel
+    sets x-real-ip to the visitor's IP, overwriting anything the visitor sent. Docker: nginx sets
+    X-Forwarded-For itself and uvicorn --proxy-headers puts it in request.client. Local dev: the direct peer.
+    """
+    if get_settings().origin_secret and (ip := request.headers.get("x-real-ip")):
+        return ip
     return request.client.host if request.client else "unknown"
 
 

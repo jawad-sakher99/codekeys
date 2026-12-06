@@ -1,0 +1,29 @@
+# Render Blueprint for the CodeKeys API (Render dashboard -> New -> Blueprint -> this repo).
+# The database is on Neon and the web app on Vercel: see docs/DEPLOY.md.
+services:
+  - type: web
+    name: codekeys-api
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    # deploy a new commit only after GitHub Actions (CI) passed on it
+    autoDeployTrigger: checksPass
+    # rebuild the API only when backend files change
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      # Neon connection string (Neon dashboard -> Connect). Asked for once, at creation.
+      - key: DATABASE_URL
+        sync: false
+      # signs login tokens and test tickets: Render generates a random 256-bit value
+      - key: JWT_SECRET
+        generateValue: true
+      # the same value as ORIGIN_SECRET on Vercel: only requests through Vercel are answered
+      - key: ORIGIN_SECRET
+        sync: false
+      # the site is HTTPS: the login cookie is sent over HTTPS only
+      - key: COOKIE_SECURE
+        value: "true"

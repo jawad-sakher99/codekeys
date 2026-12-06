@@ -1,9 +1,12 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.main import app
+from app.routers.auth import _client_ip
 
 client = TestClient(app)
 
@@ -37,3 +40,33 @@ def test_no_cors_headers_for_other_origins():
 def test_weak_or_placeholder_jwt_secret_is_refused(secret: str):
     with pytest.raises(ValidationError):
         Settings(jwt_secret=secret)
+
+
+SECRET = "s" * 64
+
+
+def test_with_an_origin_secret_only_requests_from_vercel_get_through(client: TestClient, monkeypatch):
+    monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
+    assert client.get("/languages").status_code == 404  # straight to the API, skipping Vercel
+    assert client.get("/languages", headers={"x-origin-secret": "wrong"}).status_code == 404
+    assert client.get("/languages", headers={"x-origin-secret": SECRET}).status_code == 200
+    assert client.get("/health").status_code == 200  # the host's health check needs no secret
+
+
+def test_client_ip_trusts_x_real_ip_only_behind_vercel(monkeypatch):
+    request = SimpleNamespace(headers={"x-real-ip": "203.0.113.7"}, client=SimpleNamespace(host="10.0.0.1"))
+    assert _client_ip(request) == "10.0.0.1"  # no origin secret: anyone could have sent x-real-ip
+    monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
+    assert _client_ip(request) == "203.0.113.7"
+
+
+@pytest.mark.parametrize("url", ["postgresql://u:p@db.neon.tech/app?sslmode=require", "postgres://u:p@h/app"])
+def test_plain_postgres_urls_use_psycopg3(url: str):
+    settings = Settings(database_url=url, jwt_secret="k" * 40)
+    assert settings.database_url.startswith("postgresql+psycopg://")
+    assert settings.database_url.endswith(url.split("://", 1)[1])
+
+
+def test_a_short_origin_secret_is_refused():
+    with pytest.raises(ValidationError):
+        Settings(jwt_secret="k" * 40, origin_secret="too-short")

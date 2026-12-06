@@ -17,6 +17,25 @@ class Settings(BaseSettings):
     token_days: int = 7
     # True in production (HTTPS only). False locally because http://localhost is not HTTPS.
     cookie_secure: bool = False
+    # Production only: Vercel adds this secret as the x-origin-secret header to every request it proxies.
+    # When set, the API refuses requests without it (so nobody can skip Vercel and forge x-real-ip).
+    origin_secret: str = ""
+
+    @field_validator("origin_secret")
+    @classmethod
+    def _strong_if_set(cls, value: str) -> str:
+        if value and len(value) < 32:
+            raise ValueError("ORIGIN_SECRET must be at least 32 characters (or empty to turn the check off)")
+        return value
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg3(cls, value: str) -> str:
+        # hosts like Neon give "postgresql://..."; SQLAlchemy would then look for psycopg2, we use psycopg 3
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value.removeprefix(prefix)
+        return value
 
     @field_validator("jwt_secret")
     @classmethod

@@ -1,6 +1,9 @@
+import hmac
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.config import get_settings
 from app.routers import auth, leaderboard, lessons, progress, typing_test
 
 app = FastAPI(title="CodeKeys API")
@@ -22,6 +25,20 @@ async def require_csrf_header(request: Request, call_next):
     """
     if request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
         return JSONResponse({"detail": "Missing X-Requested-With header"}, status_code=403)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def require_origin_secret(request: Request, call_next):
+    """In production every request must come through Vercel, which adds a secret header (see vercel.json).
+
+    Registered after the CSRF check, so it runs first. /health stays open for the host's health check.
+    """
+    secret = get_settings().origin_secret
+    if secret and request.url.path != "/health":
+        sent = request.headers.get("x-origin-secret", "")
+        if not hmac.compare_digest(sent.encode(), secret.encode()):  # constant time: no guessing byte by byte
+            return JSONResponse({"detail": "Not found"}, status_code=404)
     return await call_next(request)
 
 
