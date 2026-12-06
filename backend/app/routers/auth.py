@@ -7,23 +7,27 @@ from app.config import get_settings
 from app.deps import DB, CurrentUser
 from app.models import User
 from app.schemas import LoginIn, RegisterIn, UserOut
-from app.security import COOKIE_NAME, auth_limiter, check_login, create_token, hash_password
+from app.security import COOKIE_NAME, auth_limiter, check_login, create_token, hash_password, ip_limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _limit(*keys: str) -> None:
-    for key in keys:
-        if (wait := auth_limiter.hit(key)) is not None:
-            raise HTTPException(
-                status.HTTP_429_TOO_MANY_REQUESTS,
-                "Too many attempts. Try again in a few minutes.",
-                headers={"Retry-After": str(int(wait) + 1)},
-            )
+def _too_many(wait: float) -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        "Too many attempts. Try again in a few minutes.",
+        headers={"Retry-After": str(int(wait) + 1)},
+    )
+
+
+def _limit(key: str, limiter=auth_limiter) -> None:
+    if (wait := limiter.hit(key)) is not None:
+        raise _too_many(wait)
 
 
 def _client_ip(request: Request) -> str:
-    # behind a proxy, uvicorn --proxy-headers --forwarded-allow-ips=<proxy> puts the real IP here
+    # Behind a proxy this is the proxy's IP, so every user would share one limit. At deploy (P9) run
+    # uvicorn --proxy-headers --forwarded-allow-ips=<the proxy only> so the real client IP lands here.
     return request.client.host if request.client else "unknown"
 
 
@@ -56,12 +60,19 @@ def register(body: RegisterIn, request: Request, response: Response, db: DB) -> 
 
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, db: DB) -> UserOut:
-    # per IP (one attacker, many accounts) and per account (many IPs, one account)
-    _limit(f"login:ip:{_client_ip(request)}", f"login:user:{body.login}")
+    # per IP: every try counts (one attacker, many accounts)
+    _limit(f"login:ip:{_client_ip(request)}", ip_limiter)
     user = db.scalar(select(User).where(or_(User.username == body.login, User.email == body.login)))
+    # per account: only failures count, keyed by the account (username or email give the same key),
+    # and a success clears them. Someone guessing can still block an account for 5 minutes at most.
+    account = f"login:user:{user.id if user else body.login}"
+    if (wait := auth_limiter.wait(account)) is not None:
+        raise _too_many(wait)
     if not check_login(body.password, user.password_hash if user else None):
+        auth_limiter.hit(account)
         # same message for unknown user and wrong password: do not reveal which accounts exist
         raise HTTPException(401, "Wrong username or password")
+    auth_limiter.forget(account)
     return _start_session(response, user)
 
 

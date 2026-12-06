@@ -66,22 +66,35 @@ class RateLimiter:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()  # sync endpoints run in a thread pool
 
-    def hit(self, key: str, now: float | None = None) -> float | None:
-        """Record a hit. Returns None if allowed, or the seconds to wait if the limit is reached."""
+    def wait(self, key: str, now: float | None = None) -> float | None:
+        """Seconds to wait if `key` is at its limit, else None. Records nothing."""
         now = time.monotonic() if now is None else now
         with self._lock:
             hits = self._hits[key]
             while hits and hits[0] <= now - self.window:
                 hits.popleft()
-            if len(hits) >= self.limit:
-                return hits[0] + self.window - now
-            hits.append(now)
-            return None
+            return hits[0] + self.window - now if len(hits) >= self.limit else None
+
+    def hit(self, key: str, now: float | None = None) -> float | None:
+        """Record a hit if allowed. Returns None if allowed, or the seconds to wait if the limit is reached."""
+        now = time.monotonic() if now is None else now
+        if (wait := self.wait(key, now)) is not None:
+            return wait
+        with self._lock:
+            self._hits[key].append(now)
+        return None
+
+    def forget(self, key: str) -> None:
+        with self._lock:
+            self._hits.pop(key, None)
 
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
 
 
-# 10 tries per 5 minutes: plenty for a human, too slow for password guessing
+# 10 per 5 minutes per account (failed logins) and per IP (registrations): plenty for a human,
+# far too slow for password guessing
 auth_limiter = RateLimiter(limit=10, window=300)
+# logins per IP: higher, because a school or office can share one IP
+ip_limiter = RateLimiter(limit=30, window=300)

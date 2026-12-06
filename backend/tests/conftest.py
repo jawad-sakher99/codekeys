@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.security import auth_limiter  # noqa: E402
+from app.security import auth_limiter, ip_limiter  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -55,6 +55,7 @@ def db() -> Iterator[Session]:
 @pytest.fixture(autouse=True)
 def _reset_rate_limit() -> None:
     auth_limiter.reset()
+    ip_limiter.reset()
 
 
 @pytest.fixture

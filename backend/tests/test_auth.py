@@ -114,6 +114,23 @@ def test_login_is_rate_limited_per_account(client: TestClient):
     assert int(blocked.headers["Retry-After"]) > 0
 
 
+def test_account_limit_counts_failures_only_and_is_cleared_by_success(client: TestClient):
+    register(client)
+    for _ in range(9):
+        client.post("/auth/login", json={"login": "ada", "password": "wrong-pass"})
+    # a success clears the account's failures...
+    assert client.post("/auth/login", json={"login": "ada@example.com", "password": ADA["password"]}).status_code == 200
+    # ...and logging in with the email counts against the same account as the username
+    client.post("/auth/login", json={"login": "ada@example.com", "password": "wrong-pass"})
+    assert client.post("/auth/login", json={"login": "ada", "password": ADA["password"]}).status_code == 200
+
+
+def test_login_is_rate_limited_per_ip(client: TestClient):
+    for i in range(30):
+        client.post("/auth/login", json={"login": f"guess{i}", "password": "wrong-pass"})
+    assert client.post("/auth/login", json={"login": "someone", "password": "x"}).status_code == 429
+
+
 def test_register_is_rate_limited_per_ip(client: TestClient):
     for i in range(10):
         client.post("/auth/register", json={**ADA, "username": f"user{i}", "email": f"u{i}@example.com"})
