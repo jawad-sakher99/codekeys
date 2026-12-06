@@ -5,6 +5,7 @@
   "lessons": [
     {
       "level": 1,
+      "key": "git-short-flags",
       "title": "Short flags",
       "items": [
         { "text": "-m", "explanation": "Message: gives the commit message inline, as in git commit -m \"...\"." },
@@ -21,6 +22,7 @@
     },
     {
       "level": 1,
+      "key": "git-refs-and-revisions",
       "title": "Refs and revisions",
       "items": [
         { "text": "HEAD", "explanation": "The commit you are on right now, usually the tip of the current branch." },
@@ -37,6 +39,7 @@
     },
     {
       "level": 1,
+      "key": "git-long-options",
       "title": "Long options",
       "items": [
         { "text": "--oneline", "explanation": "Prints each commit on one line: short hash and message." },
@@ -54,6 +57,7 @@
     },
     {
       "level": 1,
+      "key": "git-gh-options-and-file-names",
       "title": "gh options and file names",
       "items": [
         { "text": "--title", "explanation": "Sets the title of a pull request or issue created with gh." },
@@ -71,6 +75,7 @@
     },
     {
       "level": 2,
+      "key": "git-first-commands",
       "title": "First commands",
       "items": [
         { "text": "git init", "explanation": "Turns the current folder into a new Git repository (creates .git/)." },
@@ -87,6 +92,7 @@
     },
     {
       "level": 2,
+      "key": "git-branches",
       "title": "Branches",
       "items": [
         { "text": "git branch", "explanation": "Lists local branches; the current one is marked with *." },
@@ -102,6 +108,7 @@
     },
     {
       "level": 2,
+      "key": "git-remotes",
       "title": "Remotes",
       "items": [
         { "text": "git remote -v", "explanation": "Lists your remotes and their fetch and push URLs." },
@@ -112,14 +119,15 @@
         { "text": "git fetch --prune", "explanation": "Fetches and removes remote-tracking branches deleted on the server." },
         { "text": "git branch -vv", "explanation": "Shows each branch with its upstream and how far ahead or behind it is." },
         { "text": "git remote show origin", "explanation": "Details of the remote origin: URL, branches and what push and pull track." },
-        { "text": "git clone", "explanation": "Copies a remote repository to your machine, history included." }
+        { "text": "git clone", "explanation": "Copies a remote repository to your machine, history included. Needs a URL: git clone <url>." }
       ]
     },
     {
       "level": 2,
+      "key": "git-undo-and-stash",
       "title": "Undo and stash",
       "items": [
-        { "text": "git restore app.py", "explanation": "Discards unstaged changes in app.py and goes back to the last commit." },
+        { "text": "git restore app.py", "explanation": "Discards unstaged changes: restores app.py from the staging area (the last commit if nothing is staged)." },
         { "text": "git restore --staged app.py", "explanation": "Unstages app.py but keeps your edits in the file." },
         { "text": "git stash", "explanation": "Puts your uncommitted changes aside so you get a clean working tree." },
         { "text": "git stash list", "explanation": "Shows the saved stashes, newest first." },
@@ -133,6 +141,7 @@
     },
     {
       "level": 2,
+      "key": "git-github-cli-basics",
       "title": "GitHub CLI basics",
       "items": [
         { "text": "gh auth login", "explanation": "Signs the gh tool in to your GitHub account (browser or token)." },
@@ -151,6 +160,7 @@
     },
     {
       "level": 3,
+      "key": "git-set-up-a-repository",
       "title": "Set up a repository",
       "items": [
         { "text": "git config --global user.name \"Ada Lovelace\"", "explanation": "Sets the name written into every commit you make." },
@@ -166,6 +176,7 @@
     },
     {
       "level": 3,
+      "key": "git-daily-commits",
       "title": "Daily commits",
       "items": [
         { "text": "git add src/app.py", "explanation": "Stages one file, so the commit only contains what belongs together." },
@@ -182,6 +193,7 @@
     },
     {
       "level": 3,
+      "key": "git-branch-workflow",
       "title": "Branch workflow",
       "items": [
         { "text": "git switch -c feature/login", "explanation": "Starts a feature branch; the slash groups branch names by type." },
@@ -198,10 +210,11 @@
     },
     {
       "level": 3,
+      "key": "git-fix-mistakes",
       "title": "Fix mistakes",
       "items": [
         { "text": "git restore --staged secrets.txt", "explanation": "Takes a file out of the next commit before it is committed." },
-        { "text": "git restore -- src/app.py", "explanation": "Throws away your edits to this file. They cannot be recovered." },
+        { "text": "git restore -- src/app.py", "explanation": "Throws away unstaged edits to this file (restored from the staging area). They cannot be recovered." },
         { "text": "git reset --soft HEAD~1", "explanation": "Undoes the last local commit; its changes stay staged." },
         { "text": "git revert a1b2c3d", "explanation": "Undoes commit a1b2c3d with a new commit; history is not rewritten." },
         { "text": "git stash push -m \"wip: login form\"", "explanation": "Stashes your changes with a label so you can find them later." },
@@ -213,6 +226,7 @@
     },
     {
       "level": 3,
+      "key": "git-github-cli-in-practice",
       "title": "GitHub CLI in practice",
       "items": [
         { "text": "gh repo create my-project --public --source=. --push", "explanation": "Creates a public GitHub repo from the current folder and pushes it." },
@@ -229,6 +243,7 @@
     },
     {
       "level": 4,
+      "key": "git-start-a-project",
       "title": "Start a project",
       "items": [
         { "text": "git init\ngit add .\ngit commit -m \"Initial commit\"", "explanation": "The three steps that put a new project under version control." },
@@ -243,6 +258,7 @@
     },
     {
       "level": 4,
+      "key": "git-feature-branch-to-pull-request",
       "title": "Feature branch to pull request",
       "items": [
         { "text": "git switch main\ngit pull\ngit switch -c feature/search", "explanation": "Always branch from an up-to-date main." },
@@ -257,6 +273,7 @@
     },
     {
       "level": 4,
+      "key": "git-undo-safely",
       "title": "Undo safely",
       "items": [
         { "text": "git stash\ngit switch main\ngit stash pop", "explanation": "Moves uncommitted work from the wrong branch to main." },
@@ -271,6 +288,7 @@
     },
     {
       "level": 4,
+      "key": "git-ci-and-releases",
       "title": "CI and releases",
       "items": [
         { "text": "gh run list --workflow ci.yml\ngh run view --log-failed", "explanation": "Find the latest CI runs and read only the failing steps." },

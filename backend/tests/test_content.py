@@ -50,9 +50,19 @@ def test_at_least_four_lessons_per_level(lang: LanguageIn):
 
 @pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)
 def test_lesson_titles_are_unique(lang: LanguageIn):
-    # the seed script identifies a lesson by its title
     titles = [lesson.title for lesson in lang.lessons]
     assert len(set(titles)) == len(titles), [t for t, n in Counter(titles).items() if n > 1]
+
+
+@pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)
+def test_lesson_keys_start_with_the_language_slug(lang: LanguageIn):
+    # keys are unique across ALL languages (the seed matches lessons by key); the prefix guarantees it
+    assert all(lesson.key.startswith(lang.slug + "-") for lesson in lang.lessons)
+
+
+def test_lesson_keys_are_unique():
+    keys = [lesson.key for lang in LANGUAGES for lesson in lang.lessons]
+    assert len(set(keys)) == len(keys), [k for k, n in Counter(keys).items() if n > 1]
 
 
 @pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)

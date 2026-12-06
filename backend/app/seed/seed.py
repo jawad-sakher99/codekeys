@@ -1,8 +1,8 @@
 """Load the lesson content files into the database.
 
 Idempotent: run it as often as you like. The database ends up exactly like the content files.
-Languages are matched by slug and lessons by title (unique per language), then updated in place, so a lesson
-keeps its id when lessons are inserted or reordered. Renaming a lesson makes it a new lesson.
+Languages are matched by slug and lessons by their "key" field, then updated in place, so a lesson keeps its id
+when lessons are inserted, reordered or renamed. Changing a key makes it a new lesson.
 Items are matched by position: nothing outside the lesson points at them.
 
 Run from backend/:  python -m app.seed.seed
@@ -28,22 +28,23 @@ def _sync_items(db: Session, lesson: Lesson, items_in: list) -> None:
 
 
 def _sync_lessons(db: Session, lang: Language, lessons_in: list) -> None:
-    # A lesson is identified by its title, not its position: inserting or reordering lessons in a file
-    # must never move content under an id that attempts already point at.
-    existing = {lesson.title: lesson for lesson in lang.lessons}
-    wanted = {lesson_in.title for lesson_in in lessons_in}
-    for title, lesson in list(existing.items()):
-        if title not in wanted:  # lesson removed from the content file
+    # A lesson is identified by its key, not its position or title: inserting, reordering or renaming lessons
+    # in a file must never move content under an id that attempts already point at.
+    existing = {lesson.key: lesson for lesson in lang.lessons}
+    wanted = {lesson_in.key for lesson_in in lessons_in}
+    for key, lesson in list(existing.items()):
+        if key not in wanted:  # lesson removed from the content file
             db.delete(lesson)
-            del existing[title]
+            del existing[key]
         else:
             lesson.position = -lesson.id  # park it, so reordering never collides on unique (language_id, position)
     db.flush()
 
     for pos, lesson_in in enumerate(lessons_in, start=1):
-        lesson = existing.get(lesson_in.title) or Lesson(language=lang, title=lesson_in.title)
+        lesson = existing.get(lesson_in.key) or Lesson(language=lang, key=lesson_in.key)
         lesson.position = pos
         lesson.level = lesson_in.level
+        lesson.title = lesson_in.title
         db.add(lesson)
         _sync_items(db, lesson, lesson_in.items)
 

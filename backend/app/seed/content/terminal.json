@@ -5,6 +5,7 @@
   "lessons": [
     {
       "level": 1,
+      "key": "terminal-shell-symbols",
       "title": "Shell symbols",
       "items": [
         { "text": "|", "explanation": "Pipe: sends the output of one command into the next one." },
@@ -22,6 +23,7 @@
     },
     {
       "level": 1,
+      "key": "terminal-common-flags",
       "title": "Common flags",
       "items": [
         { "text": "-l", "explanation": "Long format for ls: permissions, owner, size and date." },
@@ -38,6 +40,7 @@
     },
     {
       "level": 1,
+      "key": "terminal-paths",
       "title": "Paths",
       "items": [
         { "text": "/", "explanation": "The root: the top of the Linux file system." },
@@ -54,6 +57,7 @@
     },
     {
       "level": 1,
+      "key": "terminal-variables-and-quotes",
       "title": "Variables and quotes",
       "items": [
         { "text": "$PATH", "explanation": "The folders the shell searches for commands, separated by colons." },
@@ -70,6 +74,7 @@
     },
     {
       "level": 2,
+      "key": "terminal-moving-around",
       "title": "Moving around",
       "items": [
         { "text": "pwd", "explanation": "Print working directory: where you are right now." },
@@ -85,6 +90,7 @@
     },
     {
       "level": 2,
+      "key": "terminal-working-with-files",
       "title": "Working with files",
       "items": [
         { "text": "touch notes.txt", "explanation": "Creates an empty file, or updates the time of an existing one." },
@@ -101,6 +107,7 @@
     },
     {
       "level": 2,
+      "key": "terminal-find-and-inspect",
       "title": "Find and inspect",
       "items": [
         { "text": "grep TODO main.py", "explanation": "Prints every line of main.py that contains TODO." },
@@ -116,6 +123,7 @@
     },
     {
       "level": 2,
+      "key": "terminal-processes-and-system",
       "title": "Processes and system",
       "items": [
         { "text": "ps aux", "explanation": "Lists every running process with its PID, user and memory use." },
@@ -132,6 +140,7 @@
     },
     {
       "level": 3,
+      "key": "terminal-search-like-a-pro",
       "title": "Search like a pro",
       "items": [
         { "text": "grep -rn \"TODO\" src/", "explanation": "Every TODO in the code, with file and line number." },
@@ -148,6 +157,7 @@
     },
     {
       "level": 3,
+      "key": "terminal-files-and-permissions",
       "title": "Files and permissions",
       "items": [
         { "text": "chmod +x deploy.sh", "explanation": "Makes a script executable so you can run ./deploy.sh." },
@@ -164,6 +174,7 @@
     },
     {
       "level": 3,
+      "key": "terminal-redirects-and-pipes",
       "title": "Redirects and pipes",
       "items": [
         { "text": "echo \"hello\" > greeting.txt", "explanation": "Writes hello into a file, replacing its contents." },
@@ -180,6 +191,7 @@
     },
     {
       "level": 3,
+      "key": "terminal-network-and-environment",
       "title": "Network and environment",
       "items": [
         { "text": "curl -I https://example.com", "explanation": "Fetches only the HTTP headers: status code, server, caching." },
@@ -196,6 +208,7 @@
     },
     {
       "level": 4,
+      "key": "terminal-project-setup",
       "title": "Project setup",
       "items": [
         { "text": "mkdir my-app\ncd my-app\ngit init", "explanation": "Create a project folder, enter it, and start a repository." },
@@ -210,6 +223,7 @@
     },
     {
       "level": 4,
+      "key": "terminal-logs-and-debugging",
       "title": "Logs and debugging",
       "items": [
         { "text": "tail -n 50 app.log\ngrep -n \"ERROR\" app.log", "explanation": "Read the end of a log, then find every error line." },
@@ -224,6 +238,7 @@
     },
     {
       "level": 4,
+      "key": "terminal-bash-scripts",
       "title": "Bash scripts",
       "items": [
         { "text": "#!/usr/bin/env bash\nset -euo pipefail\necho \"Deploying...\"", "explanation": "Script header: run with bash and stop on any error or unset variable." },
@@ -238,6 +253,7 @@
     },
     {
       "level": 4,
+      "key": "terminal-cleanup-and-archives",
       "title": "Cleanup and archives",
       "items": [
         { "text": "find . -name \"*.pyc\" -delete\nfind . -name \"__pycache__\" -type d -empty -delete", "explanation": "Remove Python bytecode, then the cache folders left empty." },

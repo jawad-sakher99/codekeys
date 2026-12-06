@@ -15,6 +15,7 @@ def language(slug: str, position: int, n_lessons: int) -> LanguageIn:
             "lessons": [
                 {
                     "level": min(n + 1, 4),
+                    "key": f"{slug}-{n + 1}",
                     "title": f"{slug} {n + 1}",
                     "items": [{"text": f"{slug} {i}", "explanation": f"Explains {slug} {i}."} for i in range(8 + n)],
                 }

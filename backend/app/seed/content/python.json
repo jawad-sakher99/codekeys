@@ -5,6 +5,7 @@
   "lessons": [
     {
       "level": 1,
+      "key": "python-symbols",
       "title": "Symbols",
       "items": [
         { "text": ":", "explanation": "Ends the header of a block: if, for, def, class. The body is indented below it." },
@@ -22,6 +23,7 @@
     },
     {
       "level": 1,
+      "key": "python-keywords",
       "title": "Keywords",
       "items": [
         { "text": "def", "explanation": "Defines a function." },
@@ -40,6 +42,7 @@
     },
     {
       "level": 1,
+      "key": "python-more-keywords",
       "title": "More keywords",
       "items": [
         { "text": "class", "explanation": "Defines a new type of object." },
@@ -58,6 +61,7 @@
     },
     {
       "level": 1,
+      "key": "python-built-in-functions",
       "title": "Built-in functions",
       "items": [
         { "text": "print()", "explanation": "Writes values to the screen." },
@@ -76,6 +80,7 @@
     },
     {
       "level": 2,
+      "key": "python-values-and-variables",
       "title": "Values and variables",
       "items": [
         { "text": "x = 1", "explanation": "Assigns the number 1 to the name x." },
@@ -92,6 +97,7 @@
     },
     {
       "level": 2,
+      "key": "python-strings",
       "title": "Strings",
       "items": [
         { "text": "s.upper()", "explanation": "A copy of the string in capitals. Strings never change in place." },
@@ -108,6 +114,7 @@
     },
     {
       "level": 2,
+      "key": "python-lists-and-dicts",
       "title": "Lists and dicts",
       "items": [
         { "text": "nums.append(4)", "explanation": "Adds 4 to the end of the list." },
@@ -124,6 +131,7 @@
     },
     {
       "level": 2,
+      "key": "python-imports-and-calls",
       "title": "Imports and calls",
       "items": [
         { "text": "print(\"hello\")", "explanation": "The first line of most programs." },
@@ -140,6 +148,7 @@
     },
     {
       "level": 3,
+      "key": "python-control-flow-lines",
       "title": "Control flow lines",
       "items": [
         { "text": "if x > 0:", "explanation": "Starts a block that runs only for positive x." },
@@ -156,6 +165,7 @@
     },
     {
       "level": 3,
+      "key": "python-functions",
       "title": "Functions",
       "items": [
         { "text": "def greet(name):", "explanation": "A function with one parameter." },
@@ -171,6 +181,7 @@
     },
     {
       "level": 3,
+      "key": "python-comprehensions-and-f-strings",
       "title": "Comprehensions and f-strings",
       "items": [
         { "text": "squares = [x * x for x in range(10)]", "explanation": "A list comprehension builds a list in one line." },
@@ -187,6 +198,7 @@
     },
     {
       "level": 3,
+      "key": "python-files-errors-and-imports",
       "title": "Files, errors and imports",
       "items": [
         { "text": "with open(\"data.txt\") as f:", "explanation": "Opens a file and closes it when the block ends." },
@@ -203,6 +215,7 @@
     },
     {
       "level": 4,
+      "key": "python-whole-functions",
       "title": "Whole functions",
       "items": [
         { "text": "def greet(name):\n    return f\"Hello, {name}!\"", "explanation": "The body of a function is indented 4 spaces." },
@@ -217,6 +230,7 @@
     },
     {
       "level": 4,
+      "key": "python-loops-and-data",
       "title": "Loops and data",
       "items": [
         { "text": "for i in range(3):\n    print(i)", "explanation": "Prints 0, 1 and 2." },
@@ -231,6 +245,7 @@
     },
     {
       "level": 4,
+      "key": "python-classes",
       "title": "Classes",
       "items": [
         { "text": "class User:\n    def __init__(self, name):\n        self.name = name", "explanation": "__init__ sets up a new object; self.name is stored on it." },
@@ -245,6 +260,7 @@
     },
     {
       "level": 4,
+      "key": "python-files-errors-and-scripts",
       "title": "Files, errors and scripts",
       "items": [
         { "text": "with open(\"notes.txt\") as f:\n    for line in f:\n        print(line.strip())", "explanation": "Reads a file line by line without loading it all." },

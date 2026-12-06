@@ -18,6 +18,8 @@ class ItemIn(BaseModel):
 
 class LessonIn(BaseModel):
     level: int = Field(ge=1, le=4)
+    # stable identity of the lesson: never change it once published (attempts point at the lesson's row)
+    key: Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=64)]
     title: Annotated[str, StringConstraints(min_length=1, max_length=128)]
     items: list[ItemIn] = Field(min_length=8, max_length=15)
 

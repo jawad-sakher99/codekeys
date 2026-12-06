@@ -5,6 +5,7 @@
   "lessons": [
     {
       "level": 1,
+      "key": "sql-operators-and-symbols",
       "title": "Operators and symbols",
       "items": [
         { "text": ";", "explanation": "Ends a statement. psql waits for it before running your query." },
@@ -21,6 +22,7 @@
     },
     {
       "level": 1,
+      "key": "sql-core-keywords",
       "title": "Core keywords",
       "items": [
         { "text": "SELECT", "explanation": "Reads data: which columns or values you want back." },
@@ -37,6 +39,7 @@
     },
     {
       "level": 1,
+      "key": "sql-more-keywords",
       "title": "More keywords",
       "items": [
         { "text": "ORDER BY", "explanation": "Sorts the result. Without it, row order is not guaranteed." },
@@ -53,6 +56,7 @@
     },
     {
       "level": 1,
+      "key": "sql-data-types",
       "title": "Data types",
       "items": [
         { "text": "INTEGER", "explanation": "Whole numbers up to about 2 billion." },
@@ -69,6 +73,7 @@
     },
     {
       "level": 2,
+      "key": "sql-first-queries",
       "title": "First queries",
       "items": [
         { "text": "SELECT 1;", "explanation": "The smallest query: a quick check that the connection works." },
@@ -84,6 +89,7 @@
     },
     {
       "level": 2,
+      "key": "sql-filtering",
       "title": "Filtering",
       "items": [
         { "text": "WHERE id = 1", "explanation": "Exactly one row, found by its primary key." },
@@ -98,6 +104,7 @@
     },
     {
       "level": 2,
+      "key": "sql-sorting-and-limiting",
       "title": "Sorting and limiting",
       "items": [
         { "text": "ORDER BY name", "explanation": "Alphabetical order, A to Z." },
@@ -112,6 +119,7 @@
     },
     {
       "level": 2,
+      "key": "sql-psql-commands",
       "title": "psql commands",
       "items": [
         { "text": "\\dt", "explanation": "psql: lists the tables in the current schema." },
@@ -127,6 +135,7 @@
     },
     {
       "level": 3,
+      "key": "sql-read-data",
       "title": "Read data",
       "items": [
         { "text": "SELECT id, name, email FROM users WHERE active = true;", "explanation": "Name the columns you need instead of SELECT *." },
@@ -143,6 +152,7 @@
     },
     {
       "level": 3,
+      "key": "sql-change-data",
       "title": "Change data",
       "items": [
         { "text": "INSERT INTO users (name, email) VALUES ('Ada', 'ada@example.com');", "explanation": "Adds one row; always list the columns." },
@@ -158,6 +168,7 @@
     },
     {
       "level": 3,
+      "key": "sql-joins-and-subqueries",
       "title": "Joins and subqueries",
       "items": [
         { "text": "SELECT u.name, o.total FROM users u JOIN orders o ON o.user_id = u.id;", "explanation": "Each order with the name of the user who placed it." },
@@ -173,6 +184,7 @@
     },
     {
       "level": 3,
+      "key": "sql-tables-and-indexes",
       "title": "Tables and indexes",
       "items": [
         { "text": "CREATE TABLE tags (id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE);", "explanation": "A small table with an auto-numbered key and unique names." },
@@ -189,6 +201,7 @@
     },
     {
       "level": 4,
+      "key": "sql-create-a-schema",
       "title": "Create a schema",
       "items": [
         { "text": "CREATE TABLE users (\n    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    email TEXT NOT NULL UNIQUE\n);", "explanation": "Modern auto-increment key (IDENTITY) and a unique, required email." },
@@ -203,6 +216,7 @@
     },
     {
       "level": 4,
+      "key": "sql-reports",
       "title": "Reports",
       "items": [
         { "text": "SELECT u.name, SUM(o.total) AS revenue\nFROM users u\nJOIN orders o ON o.user_id = u.id\nGROUP BY u.name\nORDER BY revenue DESC;", "explanation": "Best customers by revenue." },
@@ -217,6 +231,7 @@
     },
     {
       "level": 4,
+      "key": "sql-ctes-and-advanced-queries",
       "title": "CTEs and advanced queries",
       "items": [
         { "text": "WITH totals AS (\n    SELECT user_id, SUM(total) AS spent\n    FROM orders\n    GROUP BY user_id\n)\nSELECT * FROM totals WHERE spent > 500;", "explanation": "A CTE (WITH) names a step so the query reads top to bottom." },
@@ -231,6 +246,7 @@
     },
     {
       "level": 4,
+      "key": "sql-transactions-and-safety",
       "title": "Transactions and safety",
       "items": [
         { "text": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;", "explanation": "A transfer: both updates happen, or neither does." },

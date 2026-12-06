@@ -22,14 +22,12 @@ class Lesson(Base):
     __tablename__ = "lessons"
     # "position" instead of "order": ORDER is an SQL keyword.
     # The unique (language_id, position) also serves as the index for language_id lookups.
-    # The title identifies a lesson for the seed script, so it is unique per language too.
-    __table_args__ = (
-        UniqueConstraint("language_id", "position"),
-        UniqueConstraint("language_id", "title", name="uq_lessons_language_id_title"),
-    )
+    __table_args__ = (UniqueConstraint("language_id", "position"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     language_id: Mapped[int] = mapped_column(ForeignKey("languages.id", ondelete="CASCADE"))
+    # stable identity from the content file (e.g. "git-branches"); the seed matches lessons by it
+    key: Mapped[str] = mapped_column(String(64), unique=True)
     level: Mapped[int]
     position: Mapped[int]
     title: Mapped[str] = mapped_column(String(128))
