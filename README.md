@@ -1,5 +1,7 @@
 # CodeKeys
 
+[![CI](https://github.com/jawad-sakher99/codekeys/actions/workflows/ci.yml/badge.svg)](https://github.com/jawad-sakher99/codekeys/actions/workflows/ci.yml)
+
 A typing trainer for programmers: practise typing real **Git & GitHub CLI**, terminal, SQL and Python code,
 with a one-line explanation of every line you type.
 
