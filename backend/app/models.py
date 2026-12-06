@@ -1,4 +1,7 @@
-from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -49,3 +52,41 @@ class LessonItem(Base):
     explanation: Mapped[str] = mapped_column(Text)
 
     lesson: Mapped[Lesson] = relationship(back_populates="items")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # stored lowercase (normalized by the API), so a plain unique constraint is case-insensitive
+    username: Mapped[str] = mapped_column(String(32), unique=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Attempt(Base):
+    """One finished lesson or test. Only verified attempts (typed and checked by the server) can rank."""
+
+    __tablename__ = "attempts"
+    __table_args__ = (
+        CheckConstraint("mode IN ('lesson', 'test')", name="ck_attempts_mode"),
+        CheckConstraint("accuracy >= 0 AND accuracy <= 100", name="ck_attempts_accuracy"),
+        CheckConstraint("wpm >= 0", name="ck_attempts_wpm"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # a lesson removed from the content keeps its attempts, without the link
+    lesson_id: Mapped[int | None] = mapped_column(ForeignKey("lessons.id", ondelete="SET NULL"), index=True)
+    language_id: Mapped[int] = mapped_column(ForeignKey("languages.id", ondelete="CASCADE"))
+    mode: Mapped[str] = mapped_column(String(10))
+    wpm: Mapped[int]
+    accuracy: Mapped[float]
+    # unknown (NULL) for guest progress imported at login: only the best score was kept in the browser
+    raw_wpm: Mapped[int | None]
+    errors: Mapped[int | None]
+    duration_ms: Mapped[int | None]
+    missed_keys: Mapped[dict[str, int]] = mapped_column(JSONB, server_default="{}")
+    verified: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

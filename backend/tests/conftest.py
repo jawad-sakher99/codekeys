@@ -5,6 +5,8 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://codekeys:codekeys@127.0.0.1:5434/codekeys_test"
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
+os.environ["COOKIE_SECURE"] = "false"
 
 from collections.abc import Iterator  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -19,6 +21,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.db import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.security import auth_limiter  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -49,8 +52,14 @@ def db() -> Iterator[Session]:
             trans.rollback()
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limit() -> None:
+    auth_limiter.reset()
+
+
 @pytest.fixture
 def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
-    yield TestClient(app)
+    # our frontend always sends the CSRF header; tests that check the guard send requests without it
+    yield TestClient(app, headers={"X-Requested-With": "codekeys"})
     app.dependency_overrides.clear()

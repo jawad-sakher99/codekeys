@@ -1,4 +1,6 @@
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.config import Settings
 from app.main import app
@@ -12,21 +14,26 @@ def test_health_returns_ok():
     assert response.json() == {"status": "ok"}
 
 
-def test_cors_allows_frontend_origin():
-    response = client.get("/health", headers={"Origin": "http://localhost:5175"})
-    assert response.headers["access-control-allow-origin"] == "http://localhost:5175"
+def test_post_without_csrf_header_is_rejected():
+    response = client.post("/auth/logout")
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Missing X-Requested-With header"}
 
 
-def test_cors_origins_are_split_and_trimmed():
-    settings = Settings(cors_origins="http://a.test, http://b.test ,")
-    assert settings.cors_origin_list == ["http://a.test", "http://b.test"]
+def test_post_with_wrong_csrf_value_is_rejected():
+    assert client.post("/auth/logout", headers={"X-Requested-With": "XMLHttpRequest"}).status_code == 403
 
 
-def test_cors_rejects_unknown_origin():
+def test_get_needs_no_csrf_header():
+    assert client.get("/health").status_code == 200
+
+
+def test_no_cors_headers_for_other_origins():
     response = client.get("/health", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_cors_preflight_allows_only_used_methods():
-    headers = {"Origin": "http://localhost:5175", "Access-Control-Request-Method": "DELETE"}
-    assert client.options("/health", headers=headers).status_code == 400
+@pytest.mark.parametrize("secret", ["short", "replace-me-with-a-long-random-secret-from-the-command-above"])
+def test_weak_or_placeholder_jwt_secret_is_refused(secret: str):
+    with pytest.raises(ValidationError):
+        Settings(jwt_secret=secret)

@@ -1,16 +1,12 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import selectinload
 
-from app.db import get_db
+from app.deps import DB
 from app.models import Language, Lesson, LessonItem
 from app.schemas import ItemOut, LanguageOut, LessonOut, LessonSummary
 
 router = APIRouter(tags=["lessons"])
-
-DB = Annotated[Session, Depends(get_db)]
 
 
 @router.get("/languages")
