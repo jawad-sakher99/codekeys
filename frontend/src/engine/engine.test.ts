@@ -1,0 +1,69 @@
+import { describe, expect, test } from 'vitest'
+import { backspace, caret, charStatuses, correctChars, createEngine, isComplete, typeKey, type EngineState } from './engine'
+
+const typeAll = (s: EngineState, keys: string) => [...keys].reduce(typeKey, s)
+
+describe('typing engine', () => {
+  test('correct input completes the item', () => {
+    const s = typeAll(createEngine('git status'), 'git status')
+    expect(isComplete(s)).toBe(true)
+    expect(s.errors).toBe(0)
+    expect(correctChars(s)).toBe(10)
+  })
+
+  test('wrong key is marked, counted and recorded as missed', () => {
+    const s = typeAll(createEngine('a;b'), 'a:')
+    expect(charStatuses(s)).toEqual(['correct', 'wrong', 'pending'])
+    expect(s.errors).toBe(1)
+    expect(s.missedKeys).toEqual({ ';': 1 })
+  })
+
+  test('backspace fixes the char but the error still counts', () => {
+    let s = typeAll(createEngine('ab'), 'ax')
+    s = typeAll(backspace(s), 'b')
+    expect(isComplete(s)).toBe(true)
+    expect(s.errors).toBe(1)
+    expect(s.backspaces).toBe(1)
+  })
+
+  test('input past the end is ignored; item not complete with errors', () => {
+    const s = typeAll(createEngine('ab'), 'xbz')
+    expect(caret(s)).toBe(2)
+    expect(isComplete(s)).toBe(false)
+  })
+
+  test('backspace on empty state does nothing', () => {
+    const s = createEngine('a')
+    expect(backspace(s)).toBe(s)
+  })
+
+  test('Enter auto-indents the next line for free', () => {
+    const s = typeAll(createEngine('if x:\n    y'), 'if x:\n')
+    expect(caret(s)).toBe(10)
+    expect(s.keystrokes).toBe(6)
+    expect(isComplete(typeKey(s, 'y'))).toBe(true)
+  })
+
+  test('backspace removes auto-indent together with the Enter', () => {
+    const s = backspace(typeAll(createEngine('a\n    b'), 'a\n'))
+    expect(caret(s)).toBe(1)
+  })
+
+  test('without auto-indent, Tab fills one indent level', () => {
+    const s = typeAll(createEngine('a\n        b', { autoIndent: false }), 'a\n\t')
+    expect(caret(s)).toBe(6)
+    expect(typeAll(s, '\tb').errors).toBe(0)
+    expect(isComplete(typeAll(s, '\tb'))).toBe(true)
+  })
+
+  test('Tab outside indentation is an error', () => {
+    const s = typeKey(createEngine('a b'), '\t')
+    expect(s.errors).toBe(1)
+    expect(s.missedKeys).toEqual({ a: 1 })
+  })
+
+  test('symbols are typed like any other char', () => {
+    const code = ['{}[]()<>;:', "'", '"', '`|&$#@!~^%*-+=/', '\\'].join('')
+    expect(isComplete(typeAll(createEngine(code), code))).toBe(true)
+  })
+})
