@@ -25,6 +25,8 @@ docker compose up -d            # PostgreSQL on localhost:5434
 cd backend
 py -3.12 -m venv .venv          # once (macOS/Linux: python3.12 -m venv .venv)
 .venv/Scripts/pip install -r requirements-dev.txt   # macOS/Linux: .venv/bin/pip
+.venv/Scripts/alembic upgrade head                  # create/upgrade the tables
+.venv/Scripts/python -m app.seed.seed               # load the lessons (safe to re-run)
 .venv/Scripts/uvicorn app.main:app --reload --reload-dir app
 
 # frontend (terminal 3)
