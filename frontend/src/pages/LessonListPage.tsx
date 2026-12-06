@@ -18,7 +18,7 @@ export default function LessonListPage() {
   if (error)
     return (
       <p role="alert" className="text-error">
-        {error}. <Link to="/" className="text-info hover:underline">Go home</Link>
+        {error}. <Link to="/" className="text-info underline underline-offset-2 hover:text-text">Go home</Link>
       </p>
     )
   if (!lessons || !ready) return <p className="text-muted">Loading lessons…</p>
@@ -81,13 +81,14 @@ export default function LessonListPage() {
             .map(({ lesson, unlocked, stars }) => (
               <li
                 key={lesson.id}
-                className={`flex items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3 ${
-                  unlocked ? '' : 'opacity-50'
+                // locked rows: dashed border and muted title, never opacity (it would drop the text below 4.5:1)
+                className={`flex items-center gap-4 rounded-lg border bg-surface px-4 py-3 ${
+                  unlocked ? 'border-border' : 'border-dashed border-border'
                 }`}
               >
                 <span className="font-mono text-sm text-muted w-6 text-right">{lesson.position}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{lesson.title}</p>
+                  <p className={`font-medium truncate ${unlocked ? '' : 'text-muted'}`}>{lesson.title}</p>
                   <p className="text-xs text-muted">{lesson.item_count} items</p>
                 </div>
                 {unlocked ? (

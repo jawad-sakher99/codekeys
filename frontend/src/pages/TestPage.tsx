@@ -83,6 +83,7 @@ export default function TestPage() {
 
   return (
     <section>
+      <h1 className="sr-only">Typing test</h1>
       <div className="max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Language">
           {(languages ?? []).map((l) => (
@@ -112,7 +113,7 @@ export default function TestPage() {
               result.status
             ) : (
               <>
-                <Link to="/register" className="text-info hover:underline">Sign up</Link> to save your tests and
+                <Link to="/register" className="text-info underline underline-offset-2 hover:text-text">Sign up</Link> to save your tests and
                 appear on the leaderboard.
               </>
             )}

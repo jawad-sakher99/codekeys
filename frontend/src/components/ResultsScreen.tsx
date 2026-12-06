@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isNavigating } from '../engine/engine'
 import { PASS_ACCURACY, type Result } from '../engine/metrics'
 import Stars from './Stars'
 
@@ -21,7 +22,7 @@ export default function ResultsScreen({ result, onRedo, onNext, kind = 'lesson' 
   useEffect(() => {
     const shownAt = performance.now()
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== 'Enter' || e.target instanceof HTMLButtonElement) return
+      if (e.key !== 'Enter' || isNavigating(e)) return
       // an Enter still being typed when a timed test ends must not skip its results
       if (performance.now() - shownAt < 800) return
       if (passed && onNext) onNext()

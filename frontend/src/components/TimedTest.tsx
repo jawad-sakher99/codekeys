@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { backspace, createEngine, isComplete, toEngineKey, typeKey, type EngineState } from '../engine/engine'
+import { backspace, createEngine, isComplete, isNavigating, toEngineKey, typeKey, wantsTab, type EngineState } from '../engine/engine'
 import { summarize, type Result } from '../engine/metrics'
 import CodeView from './CodeView'
 
@@ -40,7 +40,7 @@ export default function TimedTest({ items, durationMs, onStart, onFinish }: Prop
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (finished.current) return
+      if (finished.current || isNavigating(e)) return
       // the 100 ms tick may not have noticed yet: a key after the time is up ends the test instead of counting
       if (startedAt !== null && performance.now() - startedAt >= durationMs) {
         e.preventDefault() // no page scroll on Space, no focus jump on Tab
@@ -49,6 +49,7 @@ export default function TimedTest({ items, durationMs, onStart, onFinish }: Prop
       const cur = engines[index]
       let next: EngineState
       if (e.key === 'Backspace') next = backspace(cur)
+      else if (e.key === 'Tab' && !wantsTab(cur)) return // no indentation here: Tab leaves the typing area
       else {
         const key = toEngineKey(e)
         if (key === null) return

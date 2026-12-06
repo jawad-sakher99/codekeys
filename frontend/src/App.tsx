@@ -18,6 +18,10 @@ const NAV: [string, string][] = [
 export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
+      {/* first Tab stop: jump past the header straight to the page */}
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 rounded-md bg-surface-2 px-3 py-2 text-sm">
+        Skip to content
+      </a>
       <header className="border-b border-border">
         {/* phones: logo + account on the first row, the nav on its own row below */}
         <div className="mx-auto max-w-5xl px-4 sm:px-6 py-3 sm:py-0 sm:h-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -34,7 +38,7 @@ export default function App() {
           <UserMenu />
         </div>
       </header>
-      <main className="flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 sm:py-12">
+      <main id="main" tabIndex={-1} className="focus-visible:outline-none flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 sm:py-12">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/learn/:slug" element={<LessonListPage />} />
@@ -47,9 +51,9 @@ export default function App() {
           <Route
             path="*"
             element={
-              <p className="text-muted">
-                Page not found. <Link to="/" className="text-info hover:underline">Go home</Link>
-              </p>
+              <h1 className="text-muted">
+                Page not found. <Link to="/" className="text-info underline underline-offset-2 hover:text-text">Go home</Link>
+              </h1>
             }
           />
         </Routes>

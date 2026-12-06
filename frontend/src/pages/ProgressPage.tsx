@@ -58,8 +58,8 @@ function Dashboard() {
         <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
           <p>No results yet.</p>
           <p className="mt-2 text-sm text-muted">
-            Finish a <Link to="/" className="text-info hover:underline">lesson</Link> or take a{' '}
-            <Link to="/test" className="text-info hover:underline">test</Link>, and your accuracy shows up here.
+            Finish a <Link to="/" className="text-info underline underline-offset-2 hover:text-text">lesson</Link> or take a{' '}
+            <Link to="/test" className="text-info underline underline-offset-2 hover:text-text">test</Link>, and your accuracy shows up here.
           </p>
         </div>
       ) : (

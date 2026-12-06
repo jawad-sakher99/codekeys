@@ -95,6 +95,20 @@ export function typeKey(s: EngineState, key: string): EngineState {
   return next
 }
 
+/** Tab is a typing key only where the line expects indentation; anywhere else it moves focus as usual. */
+export function wantsTab(s: EngineState): boolean {
+  const i = caret(s)
+  return s.target[i] === ' ' && inLeadingIndent(s.target, i)
+}
+
+const NAV_KEYS = new Set(['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
+
+/** The user tabbed to a link or button: these keys belong to it (follow, press, move on), not to the typing. */
+export const isNavigating = (e: KeyboardEvent) =>
+  NAV_KEYS.has(e.key) &&
+  e.target instanceof Element &&
+  e.target.closest('a, button, input, select, textarea, summary') !== null
+
 /** Delete the last typed character. Auto-filled indentation goes together with the Enter before it. */
 export function backspace(s: EngineState): EngineState {
   if (s.entries.length === 0) return s

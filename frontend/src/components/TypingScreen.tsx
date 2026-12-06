@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { backspace, createEngine, isComplete, toEngineKey, typeKey, type EngineState } from '../engine/engine'
+import { backspace, createEngine, isComplete, isNavigating, toEngineKey, typeKey, wantsTab, type EngineState } from '../engine/engine'
 import { elapsed, newStopwatch, pauseWatch, startWatch, summarize, type Result } from '../engine/metrics'
 import type { Item } from '../api'
 import CodeView from './CodeView'
@@ -36,6 +36,7 @@ export default function TypingScreen({ title, items, onFinish }: Props) {
     function onKeyDown(e: KeyboardEvent) {
       const t = performance.now()
       if (e.key === 'Escape') return restart()
+      if (isNavigating(e)) return
 
       if (phase === 'explain') {
         if (e.key !== 'Enter') return
@@ -50,6 +51,7 @@ export default function TypingScreen({ title, items, onFinish }: Props) {
       const cur = engines[index]
       let next: EngineState
       if (e.key === 'Backspace') next = backspace(cur)
+      else if (e.key === 'Tab' && !wantsTab(cur)) return // no indentation here: Tab leaves the typing area
       else {
         const key = toEngineKey(e)
         if (key === null) return

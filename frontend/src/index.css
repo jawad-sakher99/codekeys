@@ -8,7 +8,7 @@
   --color-border: #2a313c;
   --color-text: #e6edf3;
   --color-muted: #8b949e;
-  --color-pending: #4d5562;
+  --color-pending: #7d8590; /* 4.6:1 on surface: code still to type must stay readable */
   --color-accent: #3ddc97;
   --color-error: #ff6b6b;
   --color-warn: #f2c14e;

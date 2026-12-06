@@ -20,7 +20,7 @@ export default function LessonPage() {
   if (error)
     return (
       <p role="alert" className="text-error">
-        {error}. <Link to="/" className="text-info hover:underline">Go home</Link>
+        {error}. <Link to="/" className="text-info underline underline-offset-2 hover:text-text">Go home</Link>
       </p>
     )
   if (!lesson || !ready) return <p className="text-muted">Loading lesson…</p>
@@ -57,7 +57,7 @@ export default function LessonPage() {
         {!user && (
           <p className="mb-6 text-center text-sm text-muted">
             Saved in this browser.{' '}
-            <Link to="/register" className="text-info hover:underline">
+            <Link to="/register" className="text-info underline underline-offset-2 hover:text-text">
               Sign up
             </Link>{' '}
             to keep your progress and join the leaderboard.

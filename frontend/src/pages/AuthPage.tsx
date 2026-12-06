@@ -4,7 +4,7 @@ import { errorText } from '../api'
 import { useSession } from '../session'
 
 const field =
-  'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-text outline-none focus:border-accent'
+  'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-text focus:border-accent'
 
 /** Login and register share one form; `mode` picks the fields and the API call. */
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
@@ -78,7 +78,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       </form>
       <p className="mt-6 text-sm text-muted">
         {isRegister ? 'Already have an account? ' : 'New here? '}
-        <Link to={isRegister ? '/login' : '/register'} className="text-info hover:underline">
+        <Link to={isRegister ? '/login' : '/register'} className="text-info underline underline-offset-2 hover:text-text">
           {isRegister ? 'Log in' : 'Create an account'}
         </Link>
       </p>

@@ -10,6 +10,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+const typed = () => document.querySelector('pre')?.textContent
 const press = (key: string) => act(() => void fireEvent.keyDown(window, { key }))
 const typeText = (text: string) => [...text].forEach((ch) => press(ch === '\n' ? 'Enter' : ch))
 
@@ -64,4 +65,25 @@ test('keys with Ctrl are ignored', () => {
   act(() => void fireEvent.keyDown(window, { key: 'a', ctrlKey: true }))
   typeText('ab')
   expect(screen.getByText('First explanation.')).toBeInTheDocument()
+})
+
+test('keyboard users are never trapped: Tab outside indentation and keys on a focused link are not typed', () => {
+  render(
+    <>
+      <a href="/elsewhere">Elsewhere</a>
+      <TypingScreen title="Test" items={items} onFinish={vi.fn()} />
+    </>,
+  )
+  const before = typed()
+  // Tab where no indentation is expected: left to the browser (moves focus), not typed
+  expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true) // true = default not prevented
+  // Enter / Space on a link the user tabbed to: they follow or press it, the lesson does not see them
+  const link = screen.getByRole('link', { name: 'Elsewhere' })
+  link.focus()
+  expect(fireEvent.keyDown(link, { key: 'Enter' })).toBe(true)
+  expect(fireEvent.keyDown(link, { key: ' ' })).toBe(true)
+  expect(typed()).toBe(before)
+  // a printable key goes back to typing
+  act(() => void fireEvent.keyDown(link, { key: 'a' }))
+  expect(document.activeElement).not.toBe(link)
 })

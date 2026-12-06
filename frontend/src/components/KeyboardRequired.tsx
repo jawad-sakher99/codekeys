@@ -29,7 +29,7 @@ export default function KeyboardRequired({ children }: { children: ReactNode }) 
           className="rounded-md border border-border px-4 py-2 text-muted hover:text-text">
           I have a keyboard
         </button>
-        <Link to="/leaderboard" className="rounded-md px-4 py-2 text-info hover:underline">
+        <Link to="/leaderboard" className="rounded-md px-4 py-2 text-info underline underline-offset-2 hover:text-text">
           See the leaderboard
         </Link>
       </div>

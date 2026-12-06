@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { backspace, caret, charStatuses, correctChars, createEngine, isComplete, toEngineKey, typeKey, type EngineState } from './engine'
+import { backspace, caret, charStatuses, correctChars, createEngine, isComplete, toEngineKey, typeKey, wantsTab, type EngineState } from './engine'
 
 const typeAll = (s: EngineState, keys: string) => [...keys].reduce(typeKey, s)
 
@@ -79,4 +79,12 @@ test('keyboard events map to engine keys; shortcuts and named keys are ignored',
   expect(toEngineKey(ev('ArrowLeft'))).toBeNull()
   expect(toEngineKey(ev('c', { ctrlKey: true }))).toBeNull() // Ctrl+C must not type a "c"
   expect(toEngineKey(ev('v', { metaKey: true }))).toBeNull()
+})
+
+test('Tab is a typing key only where the line expects indentation', () => {
+  const s = createEngine('if x:\n    y', { autoIndent: false })
+  expect(wantsTab(s)).toBe(false) // start of "if"
+  const atIndent = [...'if x:\n'].reduce(typeKey, s)
+  expect(wantsTab(atIndent)).toBe(true)
+  expect(wantsTab(typeKey(atIndent, '\t'))).toBe(false) // indentation filled: next is "y"
 })
