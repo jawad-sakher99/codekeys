@@ -40,8 +40,13 @@ def test_password_is_stored_hashed(client: TestClient, db: Session):
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("username", "ab"), ("username", "has space"), ("email", "not-an-email"), ("password", "short"),
-     ("password", "é" * 37)],  # 74 bytes: over bcrypt's 72-byte limit
+    [
+        ("username", "ab"),
+        ("username", "has space"),
+        ("email", "not-an-email"),
+        ("password", "short"),
+        ("password", "é" * 37),
+    ],  # 74 bytes: over bcrypt's 72-byte limit
 )
 def test_register_validates_input(client: TestClient, field: str, value: str):
     assert client.post("/auth/register", json={**ADA, field: value}).status_code == 422
@@ -141,7 +146,9 @@ def test_login_is_rate_limited_per_ip(client: TestClient):
 def test_register_is_rate_limited_per_ip(client: TestClient):
     for i in range(10):
         client.post("/auth/register", json={**ADA, "username": f"user{i}", "email": f"u{i}@example.com"})
-    assert client.post("/auth/register", json={**ADA, "username": "late", "email": "late@example.com"}).status_code == 429
+    assert (
+        client.post("/auth/register", json={**ADA, "username": "late", "email": "late@example.com"}).status_code == 429
+    )
 
 
 def test_rate_limiter_window_slides():
@@ -151,7 +158,6 @@ def test_rate_limiter_window_slides():
     assert limiter.hit("k", now=2) == pytest.approx(8)
     assert limiter.hit("other", now=2) is None  # keys are independent
     assert limiter.hit("k", now=10.5) is None  # the first hit left the window
-
 
 
 def test_rate_limiter_forgets_old_keys_when_it_grows():

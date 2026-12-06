@@ -14,10 +14,21 @@ ITEMS = [{"text": f"git log -{i}", "explanation": "Shows the last commits."} for
 
 @pytest.fixture
 def lessons(db: Session) -> dict[str, int]:
-    seed(db, [LanguageIn.model_validate({
-        "slug": "git", "name": "Git", "position": 1,
-        "lessons": [{"level": 1, "key": f"git-{n}", "title": f"Lesson {n}", "items": ITEMS} for n in (1, 2, 3)],
-    })])
+    seed(
+        db,
+        [
+            LanguageIn.model_validate(
+                {
+                    "slug": "git",
+                    "name": "Git",
+                    "position": 1,
+                    "lessons": [
+                        {"level": 1, "key": f"git-{n}", "title": f"Lesson {n}", "items": ITEMS} for n in (1, 2, 3)
+                    ],
+                }
+            )
+        ],
+    )
     return dict(db.execute(select(Lesson.key, Lesson.id)).all())
 
 
@@ -28,8 +39,16 @@ def user(client: TestClient) -> None:
 
 
 def run(lesson_id: int, **over) -> dict:
-    return {"lesson_id": lesson_id, "wpm": 16, "raw_wpm": 17, "accuracy": 96.5, "errors": 3,
-            "duration_ms": 60_000, "missed_keys": {"g": 2, "-": 1}, **over}
+    return {
+        "lesson_id": lesson_id,
+        "wpm": 16,
+        "raw_wpm": 17,
+        "accuracy": 96.5,
+        "errors": 3,
+        "duration_ms": 60_000,
+        "missed_keys": {"g": 2, "-": 1},
+        **over,
+    }
 
 
 def test_typed_char_range_excludes_auto_indent():
@@ -132,8 +151,10 @@ def test_import_rejects_impossible_values(client: TestClient, lessons, user):
 
 def test_stats_use_verified_attempts_only(client: TestClient, lessons, user):
     client.post("/attempts", json=run(lessons["git-1"], missed_keys={"g": 2, "-": 1}))
-    client.post("/attempts", json=run(lessons["git-2"], wpm=24, raw_wpm=25, duration_ms=40_000, accuracy=99,
-                                      missed_keys={"g": 1, "l": 4}))
+    client.post(
+        "/attempts",
+        json=run(lessons["git-2"], wpm=24, raw_wpm=25, duration_ms=40_000, accuracy=99, missed_keys={"g": 1, "l": 4}),
+    )
     # an imported guest result: counts as passed, never in the numbers
     client.post("/progress/import", json={"git-3": {"stars": 3, "bestWpm": 200, "bestAccuracy": 100}})
 
@@ -141,7 +162,10 @@ def test_stats_use_verified_attempts_only(client: TestClient, lessons, user):
     assert stats["languages"] == [
         {"slug": "git", "name": "Git", "lesson_count": 3, "lessons_passed": 3, "best_wpm": 24, "tests_taken": 0}
     ]
-    assert [(p["wpm"], p["accuracy"], p["mode"]) for p in stats["history"]] == [(16, 96.5, "lesson"), (24, 99, "lesson")]
+    assert [(p["wpm"], p["accuracy"], p["mode"]) for p in stats["history"]] == [
+        (16, 96.5, "lesson"),
+        (24, 99, "lesson"),
+    ]
     assert stats["missed_keys"] == [["l", 4], ["g", 3], ["-", 1]]
 
 

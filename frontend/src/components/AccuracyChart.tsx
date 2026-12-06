@@ -11,6 +11,7 @@ export interface Point {
 const W = 720
 const H = 220
 const PAD = { top: 12, right: 16, bottom: 28, left: 40 }
+const date = (s: string) => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 /**
  * Accuracy over time: one series, so no legend (the heading names it). Thin 2px line, 8px markers,
@@ -25,7 +26,6 @@ export default function AccuracyChart({ points }: { points: Point[] }) {
   const y = (acc: number) => PAD.top + ((100 - acc) / (100 - low)) * plotH
   const ticks = Array.from({ length: (100 - low) / 10 + 1 }, (_, i) => low + i * 10)
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.accuracy)}`).join(' ')
-  const date = (s: string) => new Date(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
   function onMove(e: React.MouseEvent<SVGRectElement>) {
     const box = e.currentTarget.getBoundingClientRect()

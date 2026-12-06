@@ -22,7 +22,14 @@ FORBIDDEN = [
 
 
 @pytest.mark.parametrize(
-    "bad", ["sudo rm -rf /", ":(){ :|:& };:", "git push --force origin main", "git push origin main -f", "mkfs.ext4 /dev/sda1"]
+    "bad",
+    [
+        "sudo rm -rf /",
+        ":(){ :|:& };:",
+        "git push --force origin main",
+        "git push origin main -f",
+        "mkfs.ext4 /dev/sda1",
+    ],
 )
 def test_forbidden_patterns_catch_harmful_commands(bad: str):
     assert any(re.search(p, bad) for p in FORBIDDEN)

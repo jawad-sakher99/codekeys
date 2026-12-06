@@ -64,6 +64,6 @@ export function summarize(items: EngineState[], timeMs: number): Result {
     backspaces: sum((s) => s.backspaces),
     timeMs,
     stars: starsFor(acc),
-    missedKeys: Object.entries(missed).sort((a, b) => b[1] - a[1]),
+    missedKeys: Object.entries(missed).toSorted((a, b) => b[1] - a[1]),
   }
 }

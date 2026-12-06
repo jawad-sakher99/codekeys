@@ -1,0 +1,19 @@
+# ruff: linter + formatter for the backend (replaces flake8, isort, black). Run from backend/:
+#   .venv/Scripts/ruff check .   and   .venv/Scripts/ruff format --check .
+line-length = 120
+target-version = "py312"
+extend-exclude = ["alembic/versions"]  # generated migrations
+
+[lint]
+# pycodestyle, Pyflakes, isort, pyupgrade, bugbear, simplify, bandit-lite security checks
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+ignore = [
+    "B008",  # FastAPI's Depends() in defaults is the documented pattern
+]
+
+[lint.per-file-ignores]
+"tests/**" = [
+    "S101",  # assert is how pytest checks
+    "S105", "S106",  # fake passwords in tests
+    "E402",  # conftest sets env vars before importing the app
+]

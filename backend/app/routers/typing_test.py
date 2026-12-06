@@ -5,6 +5,7 @@ is only accepted once that much time has really passed.
 """
 
 import time
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
 
@@ -71,9 +72,17 @@ def save_test(body: TestAttemptIn, user: CurrentUser, db: DB) -> dict[str, int]:
     if (problem := check_test(body, ticket["iat"], ticket["dur"], texts, time.time())) is not None:
         raise HTTPException(422, problem)
     attempt = Attempt(
-        user_id=user.id, lesson_id=None, language_id=ticket["lang"], mode="test",
-        wpm=body.wpm, raw_wpm=body.raw_wpm, accuracy=body.accuracy, errors=body.errors,
-        duration_ms=ticket["dur"], missed_keys=body.missed_keys, verified=True,
+        user_id=user.id,
+        lesson_id=None,
+        language_id=ticket["lang"],
+        mode="test",
+        wpm=body.wpm,
+        raw_wpm=body.raw_wpm,
+        accuracy=body.accuracy,
+        errors=body.errors,
+        duration_ms=ticket["dur"],
+        missed_keys=body.missed_keys,
+        verified=True,
     )
     db.add(attempt)
     db.commit()

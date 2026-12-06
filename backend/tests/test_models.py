@@ -9,13 +9,22 @@ from app.models import Language, Lesson, LessonItem
 def make_language(db: Session) -> Language:
     lang = Language(slug="git", name="Git & GitHub CLI", position=1)
     lang.lessons = [
-        Lesson(key="git-second", level=1, position=2, title="Second", items=[LessonItem(position=1, text="b", explanation="B")]),
+        Lesson(
+            key="git-second",
+            level=1,
+            position=2,
+            title="Second",
+            items=[LessonItem(position=1, text="b", explanation="B")],
+        ),
         Lesson(
             level=1,
             position=1,
             key="git-first",
             title="First",
-            items=[LessonItem(position=2, text="y", explanation="Y"), LessonItem(position=1, text="x", explanation="X")],
+            items=[
+                LessonItem(position=2, text="y", explanation="Y"),
+                LessonItem(position=1, text="x", explanation="X"),
+            ],
         ),
     ]
     db.add(lang)

@@ -27,10 +27,21 @@ def make_user(db: Session, name: str) -> User:
 
 
 def add_test(db: Session, user: User, language_id: int, wpm: int, accuracy: float = 95, minutes: int = 0, **over):
-    db.add(Attempt(**{
-        "user_id": user.id, "language_id": language_id, "mode": "test", "wpm": wpm, "accuracy": accuracy,
-        "duration_ms": 60_000, "verified": True, "created_at": T0 + timedelta(minutes=minutes), **over,
-    }))
+    db.add(
+        Attempt(
+            **{
+                "user_id": user.id,
+                "language_id": language_id,
+                "mode": "test",
+                "wpm": wpm,
+                "accuracy": accuracy,
+                "duration_ms": 60_000,
+                "verified": True,
+                "created_at": T0 + timedelta(minutes=minutes),
+                **over,
+            }
+        )
+    )
 
 
 def test_one_row_per_user_ranked_by_best_wpm(client: TestClient, db: Session, langs):
@@ -42,7 +53,11 @@ def test_one_row_per_user_ranked_by_best_wpm(client: TestClient, db: Session, la
     add_test(db, cyd, git, 60, minutes=-5)  # same score as bob: same rank, earlier result listed first
     db.flush()
     body = client.get("/leaderboard/git").json()
-    assert [(r["rank"], r["username"], r["wpm"]) for r in body["entries"]] == [(1, "ada", 70), (2, "cyd", 60), (2, "bob", 60)]
+    assert [(r["rank"], r["username"], r["wpm"]) for r in body["entries"]] == [
+        (1, "ada", 70),
+        (2, "cyd", 60),
+        (2, "bob", 60),
+    ]
     assert body["you"] is None  # guest
     assert "email" not in str(body)
 
@@ -75,8 +90,13 @@ def test_top_20_and_your_rank_with_many_attempts(client: TestClient, db: Session
     assert len(body["entries"]) == 20
     assert [r["wpm"] for r in body["entries"]] == list(range(100, 80, -1))
     assert len({r["username"] for r in body["entries"]}) == 20
-    assert body["you"] == {"rank": 25, "username": "user24", "wpm": 76, "accuracy": 95.0,
-                           "created_at": "2026-12-01T00:00:00Z"}
+    assert body["you"] == {
+        "rank": 25,
+        "username": "user24",
+        "wpm": 76,
+        "accuracy": 95.0,
+        "created_at": "2026-12-01T00:00:00Z",
+    }
 
 
 def test_unknown_language_is_404(client: TestClient, langs):
@@ -85,9 +105,13 @@ def test_unknown_language_is_404(client: TestClient, langs):
 
 def test_the_query_can_use_the_partial_index(db: Session, langs):
     db.execute(text("SET LOCAL enable_seqscan = off"))  # tiny test table: make the planner show its options
-    plan = "\n".join(db.scalars(text(
-        "EXPLAIN SELECT DISTINCT ON (user_id) user_id, wpm FROM attempts "
-        "WHERE language_id = 1 AND mode = 'test' AND duration_ms = 60000 AND verified AND accuracy >= 90 "
-        "ORDER BY user_id, wpm DESC, accuracy DESC"
-    )))
+    plan = "\n".join(
+        db.scalars(
+            text(
+                "EXPLAIN SELECT DISTINCT ON (user_id) user_id, wpm FROM attempts "
+                "WHERE language_id = 1 AND mode = 'test' AND duration_ms = 60000 AND verified AND accuracy >= 90 "
+                "ORDER BY user_id, wpm DESC, accuracy DESC"
+            )
+        )
+    )
     assert "ix_attempts_leaderboard" in plan

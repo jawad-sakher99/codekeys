@@ -19,16 +19,9 @@ interface Board {
 const pill = (active: boolean) =>
   `px-3 py-1.5 rounded-md border text-sm ${active ? 'border-accent text-accent' : 'border-border text-muted hover:text-text'}`
 
-export default function LeaderboardPage() {
-  const [params, setParams] = useSearchParams()
-  const lang = params.get('lang') ?? 'git'
-  const { user } = useSession()
-  const { data: languages } = useApi<Language[]>('/languages')
-  // refetch when the user changes, so "your rank" follows login and logout
-  const { data: board, error } = useApi<Board>(`/leaderboard/${lang}?as=${user?.id ?? 'guest'}`)
-  const youInTop = board?.entries.some((r) => r.username === user?.username)
-
-  const line = (r: Row, you: boolean) => (
+/** One table row; `you` highlights the logged-in user's row. */
+function line(r: Row, you: boolean) {
+  return (
     <tr key={`${r.rank}-${r.username}`} className={`border-t border-border ${you ? 'bg-accent/10' : ''}`}>
       <td className="py-2 pl-4 font-mono text-muted">{r.rank}</td>
       <td className="py-2 font-mono">
@@ -42,6 +35,16 @@ export default function LeaderboardPage() {
       </td>
     </tr>
   )
+}
+
+export default function LeaderboardPage() {
+  const [params, setParams] = useSearchParams()
+  const lang = params.get('lang') ?? 'git'
+  const { user } = useSession()
+  const { data: languages } = useApi<Language[]>('/languages')
+  // refetch when the user changes, so "your rank" follows login and logout
+  const { data: board, error } = useApi<Board>(`/leaderboard/${lang}?as=${user?.id ?? 'guest'}`)
+  const youInTop = board?.entries.some((r) => r.username === user?.username)
 
   return (
     <section className="mx-auto max-w-3xl">

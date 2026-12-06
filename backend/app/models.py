@@ -78,7 +78,10 @@ class Attempt(Base):
         # so the query reads a small index instead of every attempt
         Index(
             "ix_attempts_leaderboard",
-            "language_id", "user_id", text("wpm DESC"), text("accuracy DESC"),
+            "language_id",
+            "user_id",
+            text("wpm DESC"),
+            text("accuracy DESC"),
             postgresql_where=text("mode = 'test' AND duration_ms = 60000 AND verified AND accuracy >= 90"),
         ),
     )

@@ -33,8 +33,8 @@ def list_lessons(slug: str, db: DB) -> list[LessonSummary]:
         .order_by(Lesson.position)
     )
     return [
-        LessonSummary(id=l.id, key=l.key, level=l.level, position=l.position, title=l.title, item_count=n)
-        for l, n in rows
+        LessonSummary(id=ls.id, key=ls.key, level=ls.level, position=ls.position, title=ls.title, item_count=n)
+        for ls, n in rows
     ]
 
 
@@ -51,7 +51,10 @@ def get_lesson(lesson_id: int, db: DB) -> LessonOut:
     )
     # the previous lesson's key: the frontend unlocks this lesson once that one is passed
     previous_key = db.scalar(
-        select(Lesson.key).where(same_language, Lesson.position < lesson.position).order_by(Lesson.position.desc()).limit(1)
+        select(Lesson.key)
+        .where(same_language, Lesson.position < lesson.position)
+        .order_by(Lesson.position.desc())
+        .limit(1)
     )
     return LessonOut(
         id=lesson.id,

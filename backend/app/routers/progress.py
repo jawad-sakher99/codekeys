@@ -53,16 +53,20 @@ def user_progress(db: Session, user: User) -> dict[str, ProgressOut]:
 
 def _is_unlocked(db: Session, user: User, lesson: Lesson) -> bool:
     previous = db.scalar(
-        select(Lesson.id).where(Lesson.language_id == lesson.language_id, Lesson.position < lesson.position)
-        .order_by(Lesson.position.desc()).limit(1)
+        select(Lesson.id)
+        .where(Lesson.language_id == lesson.language_id, Lesson.position < lesson.position)
+        .order_by(Lesson.position.desc())
+        .limit(1)
     )
     if previous is None:
         return True
-    return bool(db.scalar(
-        select(Attempt.id).where(
-            Attempt.user_id == user.id, Attempt.lesson_id == previous, Attempt.accuracy >= PASS_ACCURACY
-        ).limit(1)
-    ))
+    return bool(
+        db.scalar(
+            select(Attempt.id)
+            .where(Attempt.user_id == user.id, Attempt.lesson_id == previous, Attempt.accuracy >= PASS_ACCURACY)
+            .limit(1)
+        )
+    )
 
 
 @router.get("/progress")
@@ -80,9 +84,16 @@ def save_attempt(body: AttemptIn, user: CurrentUser, db: DB) -> AttemptOut:
     if (problem := check_attempt(body, [item.text for item in lesson.items])) is not None:
         raise HTTPException(422, problem)
     attempt = Attempt(
-        user_id=user.id, lesson_id=lesson.id, language_id=lesson.language_id, mode="lesson",
-        wpm=body.wpm, raw_wpm=body.raw_wpm, accuracy=body.accuracy, errors=body.errors,
-        duration_ms=body.duration_ms, missed_keys=body.missed_keys,
+        user_id=user.id,
+        lesson_id=lesson.id,
+        language_id=lesson.language_id,
+        mode="lesson",
+        wpm=body.wpm,
+        raw_wpm=body.raw_wpm,
+        accuracy=body.accuracy,
+        errors=body.errors,
+        duration_ms=body.duration_ms,
+        missed_keys=body.missed_keys,
         verified=True,  # passed the checks above: may rank on the leaderboard
     )
     db.add(attempt)
@@ -116,10 +127,17 @@ def import_guest_progress(body: dict[str, ProgressIn], user: CurrentUser, db: DB
             passed.add(key)
         if have and have.bestAccuracy >= entry.bestAccuracy and have.bestWpm >= entry.bestWpm:
             continue  # the account already has a result at least as good
-        db.add(Attempt(
-            user_id=user.id, lesson_id=lesson_id, language_id=language_id, mode="lesson",
-            wpm=entry.bestWpm, accuracy=entry.bestAccuracy, verified=False,
-        ))
+        db.add(
+            Attempt(
+                user_id=user.id,
+                lesson_id=lesson_id,
+                language_id=language_id,
+                mode="lesson",
+                wpm=entry.bestWpm,
+                accuracy=entry.bestAccuracy,
+                verified=False,
+            )
+        )
     db.commit()
     return user_progress(db, user)
 
@@ -137,7 +155,9 @@ def get_stats(user: CurrentUser, db: DB) -> StatsOut:
                 Attempt.language_id,
                 func.max(Attempt.wpm),
                 func.count().filter(Attempt.mode == "test"),
-            ).where(verified).group_by(Attempt.language_id)
+            )
+            .where(verified)
+            .group_by(Attempt.language_id)
         )
     }
     lessons = db.execute(
@@ -148,8 +168,10 @@ def get_stats(user: CurrentUser, db: DB) -> StatsOut:
     languages: dict[int, LanguageStats] = {}
     for lang_id, slug, name, key in lessons:
         best, tests = per_language.get(lang_id, (None, 0))
-        stats = languages.setdefault(lang_id, LanguageStats(
-            slug=slug, name=name, lesson_count=0, lessons_passed=0, best_wpm=best, tests_taken=tests))
+        stats = languages.setdefault(
+            lang_id,
+            LanguageStats(slug=slug, name=name, lesson_count=0, lessons_passed=0, best_wpm=best, tests_taken=tests),
+        )
         if key is not None:
             stats.lesson_count += 1
             if key in progress and progress[key].stars >= 1:
@@ -157,7 +179,10 @@ def get_stats(user: CurrentUser, db: DB) -> StatsOut:
 
     recent = db.execute(
         select(Attempt.created_at, Language.slug, Attempt.mode, Attempt.wpm, Attempt.accuracy)
-        .join(Language).where(verified).order_by(Attempt.created_at.desc(), Attempt.id.desc()).limit(50)
+        .join(Language)
+        .where(verified)
+        .order_by(Attempt.created_at.desc(), Attempt.id.desc())
+        .limit(50)
     ).all()
     history = [HistoryPoint(created_at=c, language=s, mode=m, wpm=w, accuracy=a) for c, s, m, w, a in reversed(recent)]
 
@@ -165,7 +190,12 @@ def get_stats(user: CurrentUser, db: DB) -> StatsOut:
     key_value = func.jsonb_each_text(Attempt.missed_keys).table_valued("key", "value")
     total = func.sum(key_value.c.value.cast(Integer))
     missed = db.execute(
-        select(key_value.c.key, total).select_from(Attempt).join(key_value, true())
-        .where(verified).group_by(key_value.c.key).order_by(total.desc(), key_value.c.key).limit(10)
+        select(key_value.c.key, total)
+        .select_from(Attempt)
+        .join(key_value, true())
+        .where(verified)
+        .group_by(key_value.c.key)
+        .order_by(total.desc(), key_value.c.key)
+        .limit(10)
     ).all()
     return StatsOut(languages=list(languages.values()), history=history, missed_keys=[(k, n) for k, n in missed])

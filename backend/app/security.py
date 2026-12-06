@@ -77,7 +77,9 @@ class RateLimiter:
         with self._lock:
             if len(self._hits) > self.max_keys:
                 # keep memory bounded: drop every key whose hits have all left the window
-                self._hits = defaultdict(deque, {k: h for k, h in self._hits.items() if h and h[-1] > now - self.window})
+                self._hits = defaultdict(
+                    deque, {k: h for k, h in self._hits.items() if h and h[-1] > now - self.window}
+                )
             hits = self._hits[key]
             while hits and hits[0] <= now - self.window:
                 hits.popleft()
@@ -106,15 +108,22 @@ def create_test_token(language_id: int, item_ids: list[int], duration_ms: int) -
     """Signed ticket for one timed test: which items were handed out, for how long, and when.
     The server checks it on submit, so the duration is measured by the server, not the browser."""
     now = datetime.now(UTC)
-    payload = {"typ": "test", "lang": language_id, "items": item_ids, "dur": duration_ms,
-               "iat": now, "exp": now + timedelta(hours=1)}
+    payload = {
+        "typ": "test",
+        "lang": language_id,
+        "items": item_ids,
+        "dur": duration_ms,
+        "iat": now,
+        "exp": now + timedelta(hours=1),
+    }
     return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM)
 
 
 def read_test_token(token: str) -> dict | None:
     try:
-        payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALGORITHM],
-                             options={"require": ["exp", "iat"]})
+        payload = jwt.decode(
+            token, get_settings().jwt_secret, algorithms=[ALGORITHM], options={"require": ["exp", "iat"]}
+        )
     except jwt.InvalidTokenError:
         return None
     # a login token is signed with the same key: never accept one as a test ticket

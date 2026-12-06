@@ -38,9 +38,16 @@ npm run dev                     # http://localhost:5175
 The browser only talks to the frontend's origin: Vite forwards `/api/*` to the API on port 8000.
 That keeps the login cookie first-party (see *Security* below).
 
-## Tests
+## Tests and lint
 
 ```bash
-cd backend && .venv/Scripts/python -m pytest
-cd frontend && npm test
+# backend (needs the database from docker compose)
+cd backend
+.venv/Scripts/python -m pytest
+.venv/Scripts/ruff check . && .venv/Scripts/ruff format --check .
+
+# frontend
+cd frontend
+npm test
+npm run lint && npx tsc -b
 ```

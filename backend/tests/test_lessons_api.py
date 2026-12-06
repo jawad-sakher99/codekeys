@@ -40,7 +40,7 @@ def test_list_languages_in_order_with_counts(client: TestClient, seeded):
 
 def test_list_lessons_of_a_language(client: TestClient, seeded):
     lessons = client.get("/languages/alpha/lessons").json()
-    assert [(l["position"], l["key"], l["level"], l["title"], l["item_count"]) for l in lessons] == [
+    assert [(l["position"], l["key"], l["level"], l["title"], l["item_count"]) for l in lessons] == [  # noqa: E741
         (1, "alpha-1", 1, "alpha 1", 8),
         (2, "alpha-2", 2, "alpha 2", 9),
         (3, "alpha-3", 3, "alpha 3", 10),

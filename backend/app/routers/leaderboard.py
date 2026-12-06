@@ -41,14 +41,19 @@ def leaderboard(slug: str, db: DB, user: Annotated[User | None, Depends(optional
     ranked = (
         select(
             func.rank().over(order_by=(best.c.wpm.desc(), best.c.accuracy.desc())).label("rank"),
-            best.c.user_id, User.username, best.c.wpm, best.c.accuracy, best.c.created_at,
+            best.c.user_id,
+            User.username,
+            best.c.wpm,
+            best.c.accuracy,
+            best.c.created_at,
         )
         .join(User, User.id == best.c.user_id)
         .subquery()
     )
     order = (ranked.c.rank, ranked.c.created_at, ranked.c.user_id)
     row = lambda r: LeaderboardRow(  # noqa: E731
-        rank=r.rank, username=r.username, wpm=r.wpm, accuracy=r.accuracy, created_at=r.created_at)
+        rank=r.rank, username=r.username, wpm=r.wpm, accuracy=r.accuracy, created_at=r.created_at
+    )
 
     entries = [row(r) for r in db.execute(select(ranked).order_by(*order).limit(TOP))]
     you = None

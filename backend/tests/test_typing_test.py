@@ -18,17 +18,28 @@ LINES = [f"git commit -m 'fix {i}'" for i in range(10)]  # 20 chars each
 @pytest.fixture
 def content(db: Session) -> None:
     lesson = lambda n, level, items: {  # noqa: E731
-        "level": level, "key": f"git-{n}", "title": f"L{n}",
+        "level": level,
+        "key": f"git-{n}",
+        "title": f"L{n}",
         "items": [{"text": t, "explanation": "Explains this line."} for t in items],
     }
-    seed(db, [LanguageIn.model_validate({
-        "slug": "git", "name": "Git", "position": 1,
-        "lessons": [
-            lesson(1, 1, [f"-{c}" for c in "abcdefgh"]),  # level 1: never in a test
-            lesson(2, 2, LINES[:8]),
-            lesson(3, 3, LINES[2:] + ["if x:\n    y"]),  # multi-line: never in a test
+    seed(
+        db,
+        [
+            LanguageIn.model_validate(
+                {
+                    "slug": "git",
+                    "name": "Git",
+                    "position": 1,
+                    "lessons": [
+                        lesson(1, 1, [f"-{c}" for c in "abcdefgh"]),  # level 1: never in a test
+                        lesson(2, 2, LINES[:8]),
+                        lesson(3, 3, LINES[2:] + ["if x:\n    y"]),  # multi-line: never in a test
+                    ],
+                }
+            )
         ],
-    })])
+    )
 
 
 @pytest.fixture
@@ -44,8 +55,7 @@ def later(monkeypatch, seconds: float) -> None:
 
 
 def result(token: str, **over) -> dict:
-    return {"token": token, "wpm": 40, "raw_wpm": 42, "accuracy": 97.0, "errors": 2, "missed_keys": {"m": 2},
-            **over}
+    return {"token": token, "wpm": 40, "raw_wpm": 42, "accuracy": 97.0, "errors": 2, "missed_keys": {"m": 2}, **over}
 
 
 def test_start_hands_out_single_line_items_from_levels_2_and_3(client: TestClient, content):
@@ -72,7 +82,9 @@ def test_save_a_test_after_its_time(client: TestClient, db: Session, content, us
 def test_a_test_cannot_be_submitted_early(client: TestClient, content, user, monkeypatch):
     token = client.get("/languages/git/test?seconds=60").json()["token"]
     later(monkeypatch, 20)
-    assert client.post("/tests/attempts", json=result(token)).json()["detail"] == "Test submitted before its time was up"
+    assert (
+        client.post("/tests/attempts", json=result(token)).json()["detail"] == "Test submitted before its time was up"
+    )
 
 
 def test_wpm_cannot_exceed_the_text_handed_out(client: TestClient, content, user, monkeypatch):
@@ -84,9 +96,7 @@ def test_wpm_cannot_exceed_the_text_handed_out(client: TestClient, content, user
     assert response.json()["detail"] == "WPM is higher than the text handed out allows"
 
 
-@pytest.mark.parametrize(
-    "over", [{"token": "forged"}, {"wpm": 251}, {"accuracy": 101}, {"raw_wpm": 1001}]
-)
+@pytest.mark.parametrize("over", [{"token": "forged"}, {"wpm": 251}, {"accuracy": 101}, {"raw_wpm": 1001}])
 def test_bad_results_are_rejected(client: TestClient, content, user, monkeypatch, over: dict):
     token = client.get("/languages/git/test?seconds=30").json()["token"]
     later(monkeypatch, 31)
