@@ -1,5 +1,7 @@
 """Register, login, logout. The session is a JWT in an httpOnly cookie (see PROJECT_GUIDE: why a cookie)."""
 
+import ipaddress
+
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
@@ -34,8 +36,13 @@ def _client_ip(request: Request) -> str:
     not x-real-ip, because Render's own proxy (between Vercel and us) may rewrite the common one. Docker: nginx sets
     X-Forwarded-For itself and uvicorn --proxy-headers puts it in request.client. Local dev: the direct peer.
     """
-    if get_settings().origin_secret and (ip := request.headers.get("x-vercel-forwarded-for")):
-        return ip.split(",")[0].strip()
+    if get_settings().origin_secret:
+        sent = request.headers.get("x-vercel-forwarded-for", "").strip()
+        # Vercel sends exactly one address; anything else (a list, garbage) is not trusted
+        try:
+            return str(ipaddress.ip_address(sent))
+        except ValueError:
+            pass
     return request.client.host if request.client else "unknown"
 
 

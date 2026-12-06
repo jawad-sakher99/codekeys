@@ -77,3 +77,10 @@ def test_production_refuses_to_start_without_an_origin_secret():
     with pytest.raises(ValidationError, match="ORIGIN_SECRET"):
         Settings(jwt_secret="k" * 40, cookie_secure=True, origin_secret="")
     assert Settings(jwt_secret="k" * 40, cookie_secure=True, origin_secret="s" * 64).origin_secret
+
+
+@pytest.mark.parametrize("sent", ["203.0.113.7, 198.51.100.1", "not-an-ip", ""])
+def test_a_list_or_garbage_in_vercels_ip_header_is_not_trusted(monkeypatch, sent: str):
+    monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
+    request = SimpleNamespace(headers={"x-vercel-forwarded-for": sent}, client=SimpleNamespace(host="10.0.0.1"))
+    assert _client_ip(request) == "10.0.0.1"
