@@ -1,10 +1,13 @@
-import { Link, Route, Routes } from 'react-router'
+import { Link, NavLink, Route, Routes } from 'react-router'
 import ApiStatus from './components/ApiStatus'
 import UserMenu from './components/UserMenu'
 import AuthPage from './pages/AuthPage'
+import TestPage from './pages/TestPage'
 import HomePage from './pages/HomePage'
 import LessonListPage from './pages/LessonListPage'
 import LessonPage from './pages/LessonPage'
+
+const NAV: [string, string][] = [['/test', 'Test']]
 
 export default function App() {
   return (
@@ -14,6 +17,13 @@ export default function App() {
           <Link to="/" className="font-mono font-semibold">
             <span className="text-accent">&gt;_</span> CodeKeys
           </Link>
+          <nav aria-label="Main" className="flex items-center gap-5 text-sm">
+            {NAV.map(([to, label]) => (
+              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-accent' : 'text-muted hover:text-text')}>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
           <UserMenu />
         </div>
       </header>
@@ -22,6 +32,7 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/learn/:slug" element={<LessonListPage />} />
           <Route path="/lesson/:id" element={<LessonPage />} />
+          <Route path="/test" element={<TestPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route

@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react'
+import { backspace, createEngine, isComplete, toEngineKey, typeKey, type EngineState } from '../engine/engine'
+import { summarize, type Result } from '../engine/metrics'
+import CodeView from './CodeView'
+
+interface Props {
+  items: string[]
+  durationMs: number
+  onFinish: (result: Result) => void
+}
+
+/**
+ * A timed test: the clock starts on the first key and never pauses. Each line ends with Enter, which
+ * moves straight to the next line (no explanation cards). When time is up, whatever was typed counts.
+ */
+export default function TimedTest({ items, durationMs, onFinish }: Props) {
+  const [engines, setEngines] = useState<EngineState[]>(() => items.map((t) => createEngine(`${t}\n`)))
+  const [index, setIndex] = useState(0)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [now, setNow] = useState(0)
+  const finished = useRef(false)
+
+  const timeUp = startedAt !== null && now - startedAt >= durationMs
+
+  useEffect(() => {
+    if (timeUp && !finished.current) {
+      finished.current = true
+      // time is exactly the test length: the clock never pauses
+      onFinish(summarize(engines.slice(0, index + 1), durationMs))
+    }
+  }, [timeUp, engines, index, durationMs, onFinish])
+
+  useEffect(() => {
+    if (startedAt === null) return
+    const id = setInterval(() => setNow(performance.now()), 100)
+    return () => clearInterval(id)
+  }, [startedAt])
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (finished.current) return
+      const cur = engines[index]
+      let next: EngineState
+      if (e.key === 'Backspace') next = backspace(cur)
+      else {
+        const key = toEngineKey(e)
+        if (key === null) return
+        next = typeKey(cur, key)
+      }
+      e.preventDefault()
+      // a focused button (e.g. "30s") would still be clicked by Space on keyup: typing owns the keyboard now
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      const t = performance.now()
+      if (startedAt === null) setStartedAt(t)
+      setNow(t)
+      setEngines(engines.map((s, i) => (i === index ? next : s)))
+      if (isComplete(next) && index < engines.length - 1) setIndex(index + 1)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [engines, index, startedAt])
+
+  const elapsedMs = startedAt === null ? 0 : Math.min(durationMs, now - startedAt)
+  const live = summarize(engines.slice(0, index + 1), elapsedMs)
+  const left = Math.ceil((durationMs - elapsedMs) / 1000)
+
+  return (
+    <section className="w-full max-w-3xl mx-auto">
+      <dl className="flex justify-end gap-5 mb-4 font-mono text-sm text-muted">
+        <div className="flex gap-1.5">
+          <dt>wpm</dt>
+          <dd className="text-accent">{live.wpm}</dd>
+        </div>
+        <div className="flex gap-1.5">
+          <dt>acc</dt>
+          <dd className="text-text">{live.accuracy}%</dd>
+        </div>
+        <div className="flex gap-1.5">
+          <dt>time left</dt>
+          <dd className="text-text" aria-label={`${left} seconds left`}>
+            {left}s
+          </dd>
+        </div>
+      </dl>
+      <CodeView state={engines[index]} />
+      <ol aria-label="Next lines" className="mt-4 space-y-1 px-6 font-mono text-lg text-pending">
+        {items.slice(index + 1, index + 3).map((t, i) => (
+          <li key={index + 1 + i} className="truncate">
+            {t}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-6 text-center text-xs text-muted">
+        {startedAt === null ? 'Start typing to begin · the clock never pauses · Enter ends each line' : ''}
+      </p>
+    </section>
+  )
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { backspace, createEngine, isComplete, typeKey, type EngineState } from '../engine/engine'
+import { backspace, createEngine, isComplete, toEngineKey, typeKey, type EngineState } from '../engine/engine'
 import { elapsed, newStopwatch, pauseWatch, startWatch, summarize, type Result } from '../engine/metrics'
 import type { Item } from '../api'
 import CodeView from './CodeView'
@@ -13,14 +13,6 @@ interface Props {
 }
 
 const fresh = (items: Item[]) => items.map((it) => createEngine(it.text))
-
-/** Map a keyboard event to what the engine expects, or null if the engine should ignore it. */
-function toEngineKey(e: KeyboardEvent): string | null {
-  if (e.ctrlKey || e.metaKey || e.altKey) return null
-  if (e.key === 'Enter') return '\n'
-  if (e.key === 'Tab') return '\t'
-  return e.key.length === 1 ? e.key : null
-}
 
 /**
  * Runs one lesson: type each item, read its explanation, press Enter for the next.
@@ -64,6 +56,8 @@ export default function TypingScreen({ title, items, onFinish }: Props) {
         next = typeKey(cur, key)
       }
       e.preventDefault() // keep Tab, Space and ' from moving focus or scrolling
+      // a focused link or button would still be activated by Space on keyup: typing owns the keyboard now
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       setEngines(engines.map((s, i) => (i === index ? next : s)))
       let w = startWatch(watch, t) // first keystroke starts the clock
       if (isComplete(next)) {

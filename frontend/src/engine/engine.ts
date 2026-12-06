@@ -116,3 +116,11 @@ export const correctChars = (s: EngineState) =>
 
 /** Characters the user produced themselves (auto-indent excluded): the base for raw WPM. */
 export const typedChars = (s: EngineState) => s.entries.filter((e) => !e.auto).length
+
+/** Map a keyboard event to what the engine expects, or null if the engine should ignore it. */
+export function toEngineKey(e: KeyboardEvent): string | null {
+  if (e.ctrlKey || e.metaKey || e.altKey) return null
+  if (e.key === 'Enter') return '\n'
+  if (e.key === 'Tab') return '\t'
+  return e.key.length === 1 ? e.key : null
+}

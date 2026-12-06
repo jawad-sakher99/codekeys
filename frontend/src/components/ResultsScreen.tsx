@@ -7,18 +7,23 @@ interface Props {
   onRedo: () => void
   /** omitted when there is no next lesson */
   onNext?: () => void
+  /** a timed test has no stars and no pass/fail */
+  kind?: 'lesson' | 'test'
 }
 
 const showKey = (k: string) => (k === '\n' ? '↵' : k === ' ' ? '␣' : k === '\t' ? '⇥' : k)
 
-export default function ResultsScreen({ result, onRedo, onNext }: Props) {
+export default function ResultsScreen({ result, onRedo, onNext, kind = 'lesson' }: Props) {
   const passed = result.accuracy >= PASS_ACCURACY
   const seconds = Math.round(result.timeMs / 1000)
 
   // keyboard: Enter = next lesson (if passed) or redo
   useEffect(() => {
+    const shownAt = performance.now()
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Enter' || e.target instanceof HTMLButtonElement) return
+      // an Enter still being typed when a timed test ends must not skip its results
+      if (performance.now() - shownAt < 800) return
       if (passed && onNext) onNext()
       else onRedo()
     }
@@ -44,14 +49,16 @@ export default function ResultsScreen({ result, onRedo, onNext }: Props) {
           <p className="text-sm text-muted">accuracy</p>
           <p className="font-mono text-7xl text-text leading-none">{result.accuracy}%</p>
         </div>
-        <div className="pb-1">
-          <p>
-            <Stars count={result.stars} />
-          </p>
-          <p className={`text-sm ${passed ? 'text-accent' : 'text-error'}`}>
-            {passed ? 'Lesson passed' : `Reach ${PASS_ACCURACY}% accuracy to pass`}
-          </p>
-        </div>
+        {kind === 'lesson' && (
+          <div className="pb-1">
+            <p>
+              <Stars count={result.stars} />
+            </p>
+            <p className={`text-sm ${passed ? 'text-accent' : 'text-error'}`}>
+              {passed ? 'Lesson passed' : `Reach ${PASS_ACCURACY}% accuracy to pass`}
+            </p>
+          </div>
+        )}
       </div>
 
       <dl className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -86,7 +93,7 @@ export default function ResultsScreen({ result, onRedo, onNext }: Props) {
           onClick={onRedo}
           className="px-5 py-2.5 rounded-lg border border-border bg-surface hover:bg-surface-2 font-medium"
         >
-          Redo
+          {kind === 'test' ? 'New test' : 'Redo'}
         </button>
         {onNext && (
           <button

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import type { Result } from '../engine/metrics'
 import ResultsScreen from './ResultsScreen'
 
@@ -25,11 +25,27 @@ test('shows numbers, stars and missed keys', () => {
 })
 
 test('below 90% the next lesson is locked and Enter redoes', () => {
+  vi.useFakeTimers({ toFake: ['performance'] })
   const onRedo = vi.fn()
   const onNext = vi.fn()
   render(<ResultsScreen result={{ ...base, accuracy: 85, stars: 0 }} onRedo={onRedo} onNext={onNext} />)
   expect(screen.getByRole('button', { name: 'Next lesson' })).toBeDisabled()
+  vi.advanceTimersByTime(1000)
   fireEvent.keyDown(window, { key: 'Enter' })
   expect(onRedo).toHaveBeenCalledOnce()
   expect(onNext).not.toHaveBeenCalled()
+})
+
+afterEach(() => vi.useRealTimers())
+
+test('an Enter right after the results appear is ignored (still typing the last line)', () => {
+  vi.useFakeTimers({ toFake: ['performance'] })
+  const onRedo = vi.fn()
+  render(<ResultsScreen result={base} onRedo={onRedo} kind="test" />)
+  fireEvent.keyDown(window, { key: 'Enter' })
+  expect(onRedo).not.toHaveBeenCalled()
+  expect(screen.queryByText('Lesson passed')).not.toBeInTheDocument() // tests have no stars
+  vi.advanceTimersByTime(1000)
+  fireEvent.keyDown(window, { key: 'Enter' })
+  expect(onRedo).toHaveBeenCalledOnce()
 })

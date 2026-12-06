@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.routers import auth, lessons, progress
+from app.routers import auth, lessons, progress, typing_test
 
 app = FastAPI(title="CodeKeys API")
 
@@ -28,6 +28,7 @@ async def require_csrf_header(request: Request, call_next):
 app.include_router(lessons.router)
 app.include_router(auth.router)
 app.include_router(progress.router)
+app.include_router(typing_test.router)
 
 
 @app.get("/health")

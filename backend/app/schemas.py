@@ -105,3 +105,23 @@ class AttemptOut(BaseModel):
     id: int
     stars: int
     progress: dict[str, ProgressOut]
+
+
+class TestOut(BaseModel):
+    """A timed test: random single-line items and the signed ticket to submit the result with."""
+
+    language: str
+    duration_ms: int
+    items: list[str]
+    token: str
+
+
+class TestAttemptIn(BaseModel):
+    token: str = Field(max_length=4000)
+    wpm: int = Field(ge=0, le=MAX_WPM)
+    raw_wpm: int = Field(ge=0, le=1000)
+    accuracy: float = Field(ge=0, le=100)
+    errors: int = Field(ge=0, le=100_000)
+    missed_keys: dict[Annotated[str, StringConstraints(min_length=1, max_length=2)], Annotated[int, Field(ge=1)]] = (
+        Field(default_factory=dict, max_length=200)
+    )
