@@ -42,3 +42,18 @@ test('a guest sees the result and an invitation to sign up', async () => {
   expect(await screen.findByRole('link', { name: 'Sign up' })).toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/tests/attempts'))).toBe(false)
 })
+
+test('a rejected save is shown, and switching duration loads a new test', async () => {
+  const fetchMock = mockApi({
+    '/auth/me': ada, '/progress': {}, '/languages': [],
+    '/languages/git/test?seconds=30&run=0': test30,
+    '/languages/git/test?seconds=60&run=0': { ...test30, duration_ms: 60_000, token: 'ticket-60' },
+    'POST /tests/attempts': new Response(JSON.stringify({ detail: 'Test submitted before its time was up' }), { status: 422 }),
+  })
+  renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
+  await takeTest()
+  expect(await screen.findByText('Not saved: Test submitted before its time was up')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '60s' }))
+  await screen.findByText(/Start typing to begin/)
+  expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('seconds=60&run=0'))).toBe(true)
+})

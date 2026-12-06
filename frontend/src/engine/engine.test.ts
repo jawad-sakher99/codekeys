@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { backspace, caret, charStatuses, correctChars, createEngine, isComplete, typeKey, type EngineState } from './engine'
+import { backspace, caret, charStatuses, correctChars, createEngine, isComplete, toEngineKey, typeKey, type EngineState } from './engine'
 
 const typeAll = (s: EngineState, keys: string) => [...keys].reduce(typeKey, s)
 
@@ -66,4 +66,17 @@ describe('typing engine', () => {
     const code = ['{}[]()<>;:', "'", '"', '`|&$#@!~^%*-+=/', '\\'].join('')
     expect(isComplete(typeAll(createEngine(code), code))).toBe(true)
   })
+})
+
+const ev = (key: string, mods: Partial<KeyboardEvent> = {}) =>
+  ({ key, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent
+
+test('keyboard events map to engine keys; shortcuts and named keys are ignored', () => {
+  expect(toEngineKey(ev('a'))).toBe('a')
+  expect(toEngineKey(ev('Enter'))).toBe('\n')
+  expect(toEngineKey(ev('Tab'))).toBe('\t')
+  expect(toEngineKey(ev('Shift'))).toBeNull()
+  expect(toEngineKey(ev('ArrowLeft'))).toBeNull()
+  expect(toEngineKey(ev('c', { ctrlKey: true }))).toBeNull() // Ctrl+C must not type a "c"
+  expect(toEngineKey(ev('v', { metaKey: true }))).toBeNull()
 })

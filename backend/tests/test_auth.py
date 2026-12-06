@@ -166,3 +166,13 @@ def test_rate_limiter_forgets_old_keys_when_it_grows():
         limiter.hit(f"old{i}", now=0)
     limiter.hit("new", now=100)  # over max_keys: the expired keys are swept
     assert set(limiter._hits) == {"new"}
+
+
+def test_register_race_on_the_unique_constraint_is_a_409(client: TestClient, db: Session, monkeypatch):
+    register(client)
+    client.cookies.clear()
+    # simulate the race: the "is it taken?" checks see nothing, the database unique constraint still holds
+    monkeypatch.setattr(db, "scalar", lambda *a, **k: None)
+    response = client.post("/auth/register", json={**ADA, "email": "other@example.com"})
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Username or email is already registered"

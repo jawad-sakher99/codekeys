@@ -112,3 +112,27 @@ def test_guests_can_take_a_test_but_not_save_it(client: TestClient, content, mon
     token = client.get("/languages/git/test").json()["token"]
     later(monkeypatch, 61)
     assert client.post("/tests/attempts", json=result(token)).status_code == 401
+
+
+def test_a_language_without_test_items_is_404(client: TestClient, db: Session):
+    seed(
+        db,
+        [
+            LanguageIn.model_validate(
+                {
+                    "slug": "sym",
+                    "name": "Symbols",
+                    "position": 1,
+                    "lessons": [
+                        {
+                            "level": 1,
+                            "key": "sym-1",
+                            "title": "S",
+                            "items": [{"text": f"-{c}", "explanation": "A short flag."} for c in "abcdefgh"],
+                        }
+                    ],
+                }
+            )
+        ],
+    )
+    assert client.get("/languages/sym/test").json()["detail"] == "No test items for this language"
