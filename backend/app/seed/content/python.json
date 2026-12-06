@@ -1,0 +1,261 @@
+{
+  "slug": "python",
+  "name": "Python",
+  "position": 4,
+  "lessons": [
+    {
+      "level": 1,
+      "title": "Symbols",
+      "items": [
+        { "text": ":", "explanation": "Ends the header of a block: if, for, def, class. The body is indented below it." },
+        { "text": "()", "explanation": "Calls a function, wraps arguments, or makes a tuple." },
+        { "text": "[]", "explanation": "A list, or indexing: items[0] is the first element." },
+        { "text": "{}", "explanation": "A dict (key: value pairs). An empty {} is a dict, not a set." },
+        { "text": "->", "explanation": "In a def line: the type the function returns, e.g. -> int." },
+        { "text": "==", "explanation": "Compares two values; a single = assigns." },
+        { "text": "!=", "explanation": "Not equal." },
+        { "text": "**", "explanation": "Power: 2 ** 10 is 1024. In calls, **d unpacks a dict as keyword arguments." },
+        { "text": "//", "explanation": "Integer division: 7 // 2 is 3." },
+        { "text": "+=", "explanation": "Adds to a variable in place: count += 1." },
+        { "text": "#", "explanation": "Starts a comment; Python ignores the rest of the line." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Keywords",
+      "items": [
+        { "text": "def", "explanation": "Defines a function." },
+        { "text": "return", "explanation": "Ends a function and sends a value back to the caller." },
+        { "text": "if", "explanation": "Runs a block only when a condition is true." },
+        { "text": "elif", "explanation": "Else if: checked only when the conditions above were false." },
+        { "text": "else", "explanation": "Runs when no condition above matched." },
+        { "text": "for", "explanation": "Loops over the items of a list, string, range or any iterable." },
+        { "text": "in", "explanation": "Used in for loops, and to test membership: 'a' in word." },
+        { "text": "while", "explanation": "Loops as long as a condition stays true." },
+        { "text": "import", "explanation": "Loads a module so you can use its code." },
+        { "text": "from", "explanation": "Imports specific names from a module: from os import path." },
+        { "text": "None", "explanation": "The 'no value' value. Test it with is None." },
+        { "text": "True", "explanation": "The boolean true; False is the other one. Both start with a capital." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "More keywords",
+      "items": [
+        { "text": "class", "explanation": "Defines a new type of object." },
+        { "text": "self", "explanation": "The first parameter of a method: the object it was called on." },
+        { "text": "with", "explanation": "Opens something and closes it for you, e.g. a file." },
+        { "text": "as", "explanation": "Gives a name: with open(p) as f, import numpy as np." },
+        { "text": "try", "explanation": "Starts a block whose errors you want to catch." },
+        { "text": "except", "explanation": "Handles an error raised inside the try block." },
+        { "text": "finally", "explanation": "Always runs after try, error or not: good for cleanup." },
+        { "text": "raise", "explanation": "Throws an error on purpose." },
+        { "text": "lambda", "explanation": "A small nameless function in one expression: lambda x: x * 2." },
+        { "text": "yield", "explanation": "Turns a function into a generator that gives values one at a time." },
+        { "text": "async", "explanation": "Marks a coroutine function that can pause while waiting." },
+        { "text": "await", "explanation": "Waits for a coroutine's result without blocking other tasks." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Built-in functions",
+      "items": [
+        { "text": "print()", "explanation": "Writes values to the screen." },
+        { "text": "len()", "explanation": "The number of items in a list, string or dict." },
+        { "text": "range()", "explanation": "A sequence of numbers: range(3) gives 0, 1, 2." },
+        { "text": "list()", "explanation": "Makes a list, e.g. from a range or a string." },
+        { "text": "dict()", "explanation": "Makes a dictionary." },
+        { "text": "str()", "explanation": "Converts a value to text." },
+        { "text": "int()", "explanation": "Converts text or a float to a whole number." },
+        { "text": "open()", "explanation": "Opens a file for reading or writing." },
+        { "text": "type()", "explanation": "Tells you the type of a value." },
+        { "text": "isinstance()", "explanation": "Checks whether a value is of a given type." },
+        { "text": "enumerate()", "explanation": "Gives index and item together while looping." },
+        { "text": "zip()", "explanation": "Pairs up items from several lists." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Values and variables",
+      "items": [
+        { "text": "x = 1", "explanation": "Assigns the number 1 to the name x." },
+        { "text": "name = \"Ada\"", "explanation": "A string in double quotes; single quotes work too." },
+        { "text": "pi = 3.14", "explanation": "A float: a number with a decimal point." },
+        { "text": "is_ready = True", "explanation": "A boolean; names like is_... read well for them." },
+        { "text": "items = []", "explanation": "An empty list, ready to append to." },
+        { "text": "user = None", "explanation": "No value yet." },
+        { "text": "count += 1", "explanation": "Increase count by one." },
+        { "text": "a, b = b, a", "explanation": "Swaps two variables in one line." },
+        { "text": "total = price * qty", "explanation": "Stores the result of an expression." },
+        { "text": "MAX_SIZE = 100", "explanation": "Upper-case names mark constants by convention." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Strings",
+      "items": [
+        { "text": "s.upper()", "explanation": "A copy of the string in capitals. Strings never change in place." },
+        { "text": "s.strip()", "explanation": "Removes spaces and newlines from both ends." },
+        { "text": "s.split(\",\")", "explanation": "Splits text into a list at every comma." },
+        { "text": "\", \".join(names)", "explanation": "Joins a list of strings with ', ' between them." },
+        { "text": "f\"Hi {name}\"", "explanation": "An f-string puts values straight into text." },
+        { "text": "s.startswith(\"#\")", "explanation": "True if the text begins with #." },
+        { "text": "s.replace(\"a\", \"b\")", "explanation": "Replaces every a with b." },
+        { "text": "s[0]", "explanation": "The first character; indexes start at 0." },
+        { "text": "s[-3:]", "explanation": "The last three characters (a slice)." },
+        { "text": "s.lower() == \"yes\"", "explanation": "Compares text without caring about capitals." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Lists and dicts",
+      "items": [
+        { "text": "nums.append(4)", "explanation": "Adds 4 to the end of the list." },
+        { "text": "nums.pop()", "explanation": "Removes and returns the last item." },
+        { "text": "nums[1:3]", "explanation": "Items at index 1 and 2: the end of a slice is not included." },
+        { "text": "sorted(nums)", "explanation": "A new sorted list; the original stays as it was." },
+        { "text": "d[\"key\"]", "explanation": "Looks up a key; raises KeyError if it is missing." },
+        { "text": "d.get(\"key\", 0)", "explanation": "Looks up a key, or returns 0 when it is missing." },
+        { "text": "d.items()", "explanation": "All key-value pairs, for looping." },
+        { "text": "\"a\" in d", "explanation": "True if the dict has the key a." },
+        { "text": "{**a, **b}", "explanation": "Merges two dicts; b wins on duplicate keys." },
+        { "text": "set(nums)", "explanation": "Unique values only, in no particular order." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Imports and calls",
+      "items": [
+        { "text": "print(\"hello\")", "explanation": "The first line of most programs." },
+        { "text": "import os", "explanation": "The os module talks to the operating system." },
+        { "text": "import json", "explanation": "Reads and writes JSON." },
+        { "text": "from pathlib import Path", "explanation": "Path objects make file paths easy and portable." },
+        { "text": "help(len)", "explanation": "Shows the documentation of any function in the REPL." },
+        { "text": "input(\"Name: \")", "explanation": "Asks the user for text and returns it as a string." },
+        { "text": "int(\"42\")", "explanation": "Turns the text 42 into the number 42." },
+        { "text": "max(nums)", "explanation": "The largest value." },
+        { "text": "sum(nums)", "explanation": "Adds up all the numbers." },
+        { "text": "round(3.14159, 2)", "explanation": "Rounds to 2 decimal places: 3.14." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Control flow lines",
+      "items": [
+        { "text": "if x > 0:", "explanation": "Starts a block that runs only for positive x." },
+        { "text": "elif x == 0:", "explanation": "A second condition, checked only if the first was false." },
+        { "text": "else:", "explanation": "The block for every other case." },
+        { "text": "for i in range(10):", "explanation": "Repeats the block 10 times, i from 0 to 9." },
+        { "text": "for i, item in enumerate(items):", "explanation": "Loops with both the index and the item." },
+        { "text": "for key, value in d.items():", "explanation": "Loops over a dict's keys and values." },
+        { "text": "while not done:", "explanation": "Repeats until done becomes true." },
+        { "text": "if name is None:", "explanation": "Use is (not ==) to compare with None." },
+        { "text": "if \"@\" not in email:", "explanation": "A quick check that a string lacks a character." },
+        { "text": "return result", "explanation": "Sends the result back from a function." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Functions",
+      "items": [
+        { "text": "def greet(name):", "explanation": "A function with one parameter." },
+        { "text": "def add(a: int, b: int) -> int:", "explanation": "Type hints say what goes in and what comes out." },
+        { "text": "def greet(name=\"world\"):", "explanation": "A default value is used when the caller gives none." },
+        { "text": "def log(*args, **kwargs):", "explanation": "Accepts any positional and keyword arguments." },
+        { "text": "return a + b", "explanation": "Returns the sum." },
+        { "text": "result = add(2, 3)", "explanation": "Calls the function and keeps its result." },
+        { "text": "print(greet(name=\"Ada\"))", "explanation": "A keyword argument names the parameter it fills." },
+        { "text": "double = lambda x: x * 2", "explanation": "A one-line function; a def is usually clearer." },
+        { "text": "squares = list(map(lambda x: x ** 2, nums))", "explanation": "Applies a function to every item." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Comprehensions and f-strings",
+      "items": [
+        { "text": "squares = [x * x for x in range(10)]", "explanation": "A list comprehension builds a list in one line." },
+        { "text": "evens = [n for n in nums if n % 2 == 0]", "explanation": "Keeps only the items that pass the condition." },
+        { "text": "by_id = {u.id: u for u in users}", "explanation": "A dict comprehension: look users up by id." },
+        { "text": "unique = {w.lower() for w in words}", "explanation": "A set comprehension: unique lowercase words." },
+        { "text": "total = sum(p.price for p in products)", "explanation": "A generator expression sums without building a list." },
+        { "text": "message = f\"{name} has {len(items)} items\"", "explanation": "f-strings can contain any expression." },
+        { "text": "line = f\"{price:.2f} EUR\"", "explanation": "Format spec: always two decimals." },
+        { "text": "parts = path.split(\"/\")", "explanation": "Splits a path into its pieces." },
+        { "text": "first, *rest = values", "explanation": "Takes the first item and puts the others in a list." },
+        { "text": "words = sorted(words, key=len, reverse=True)", "explanation": "Sorts by length, longest first." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Files, errors and imports",
+      "items": [
+        { "text": "with open(\"data.txt\") as f:", "explanation": "Opens a file and closes it when the block ends." },
+        { "text": "data = json.load(f)", "explanation": "Reads JSON from an open file into Python objects." },
+        { "text": "text = Path(\"notes.md\").read_text()", "explanation": "Reads a whole file in one call." },
+        { "text": "raise ValueError(\"age must be positive\")", "explanation": "Stops with a clear error when input is wrong." },
+        { "text": "assert total >= 0, \"total must not be negative\"", "explanation": "A sanity check; fails loudly if the condition is false." },
+        { "text": "from datetime import datetime", "explanation": "Imports the datetime class from its module." },
+        { "text": "now = datetime.now()", "explanation": "The current local date and time." },
+        { "text": "from collections import Counter", "explanation": "Counter counts how often each item appears." },
+        { "text": "logging.basicConfig(level=logging.INFO)", "explanation": "Turns on log messages of level INFO and above." },
+        { "text": "if __name__ == \"__main__\":", "explanation": "Runs the block only when the file is run directly, not imported." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Functions",
+      "items": [
+        { "text": "def greet(name):\n    return f\"Hello, {name}!\"", "explanation": "The body of a function is indented 4 spaces." },
+        { "text": "def add(a: int, b: int) -> int:\n    return a + b", "explanation": "A typed function: editors and mypy can check its use." },
+        { "text": "def average(nums):\n    if not nums:\n        return 0\n    return sum(nums) / len(nums)", "explanation": "Guard clause first: handle the empty list before dividing." },
+        { "text": "def fizzbuzz(n):\n    if n % 15 == 0:\n        return \"FizzBuzz\"\n    if n % 3 == 0:\n        return \"Fizz\"\n    if n % 5 == 0:\n        return \"Buzz\"\n    return str(n)", "explanation": "The classic interview warm-up; check 15 before 3 and 5." },
+        { "text": "def count_words(text):\n    counts = {}\n    for word in text.split():\n        counts[word] = counts.get(word, 0) + 1\n    return counts", "explanation": "Counts words with a dict and get() with a default." },
+        { "text": "def greet(name=\"world\", *, loud=False):\n    msg = f\"Hello, {name}\"\n    return msg.upper() if loud else msg", "explanation": "Parameters after * must be passed by name: greet(loud=True)." },
+        { "text": "def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a", "explanation": "Fibonacci with a loop; _ means the loop variable is unused." },
+        { "text": "def chunks(items, size):\n    for i in range(0, len(items), size):\n        yield items[i:i + size]", "explanation": "A generator: gives one chunk at a time instead of a full list." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Loops and data",
+      "items": [
+        { "text": "for i in range(3):\n    print(i)", "explanation": "Prints 0, 1 and 2." },
+        { "text": "for name, score in scores.items():\n    print(f\"{name}: {score}\")", "explanation": "Loop over a dict and format each pair." },
+        { "text": "attempts = 0\nwhile attempts < 3:\n    attempts += 1", "explanation": "A while loop needs something that changes, or it never ends." },
+        { "text": "for i, line in enumerate(lines, start=1):\n    print(i, line)", "explanation": "Line numbers that start at 1." },
+        { "text": "total = 0\nfor price in prices:\n    total += price", "explanation": "The accumulator pattern; sum(prices) does the same." },
+        { "text": "names = [\"Ada\", \"Linus\", \"Grace\"]\nfor name in sorted(names):\n    print(name)", "explanation": "Loop in alphabetical order without changing the list." },
+        { "text": "for a, b in zip(xs, ys):\n    if a != b:\n        break", "explanation": "Walk two lists together; break leaves the loop early." },
+        { "text": "counts = Counter(words)\nfor word, n in counts.most_common(3):\n    print(word, n)", "explanation": "The three most frequent words." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Classes",
+      "items": [
+        { "text": "class User:\n    def __init__(self, name):\n        self.name = name", "explanation": "__init__ sets up a new object; self.name is stored on it." },
+        { "text": "class Point:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y", "explanation": "A class bundling two values." },
+        { "text": "@dataclass\nclass Item:\n    name: str\n    price: float = 0.0", "explanation": "dataclass writes __init__ and __repr__ for you." },
+        { "text": "class Dog(Animal):\n    def speak(self):\n        return \"Woof\"", "explanation": "Inheritance: Dog gets Animal's methods and overrides speak." },
+        { "text": "class Clicker:\n    def __init__(self):\n        self.count = 0\n    def click(self):\n        self.count += 1", "explanation": "A method changes the object's own state." },
+        { "text": "class Temperature:\n    @property\n    def fahrenheit(self):\n        return self.celsius * 9 / 5 + 32", "explanation": "A property is read like an attribute but computed." },
+        { "text": "class Stack:\n    def __init__(self):\n        self.items = []\n    def push(self, item):\n        self.items.append(item)", "explanation": "A stack wraps a list: push adds on top." },
+        { "text": "class NotFoundError(Exception):\n    \"\"\"Raised when a record does not exist.\"\"\"", "explanation": "Your own exception type; the docstring is enough of a body." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Files, errors and scripts",
+      "items": [
+        { "text": "with open(\"notes.txt\") as f:\n    for line in f:\n        print(line.strip())", "explanation": "Reads a file line by line without loading it all." },
+        { "text": "with open(\"out.txt\", \"w\") as f:\n    f.write(\"hello\\n\")", "explanation": "Mode w creates or overwrites the file; \\n ends the line." },
+        { "text": "try:\n    age = int(text)\nexcept ValueError:\n    age = 0", "explanation": "Catch only the error you expect, here bad number input." },
+        { "text": "try:\n    data = json.loads(raw)\nexcept json.JSONDecodeError as e:\n    print(f\"bad JSON: {e}\")\nfinally:\n    print(\"done\")", "explanation": "except handles the error; finally always runs." },
+        { "text": "import json\nwith open(\"config.json\") as f:\n    config = json.load(f)", "explanation": "Load settings from a JSON file." },
+        { "text": "from pathlib import Path\nfor path in Path(\"src\").glob(\"*.py\"):\n    print(path.name)", "explanation": "List the Python files in a folder." },
+        { "text": "import sys\nif len(sys.argv) < 2:\n    sys.exit(\"usage: app.py FILE\")", "explanation": "Check command-line arguments and exit with a message." },
+        { "text": "def main():\n    print(\"running\")\nif __name__ == \"__main__\":\n    main()", "explanation": "The standard entry point of a script." }
+      ]
+    }
+  ]
+}
