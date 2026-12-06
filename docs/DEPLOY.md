@@ -31,11 +31,11 @@ Copy the output into your password manager as **ORIGIN_SECRET**. You will paste 
 ## 1. Neon: the database (browser)
 
 1. Sign up at https://neon.tech (signing in with GitHub is fine).
-2. **Create project**: name `codekeys`, Postgres version **16**, and a region close to where the API will run
-   (Render's free web services default to *Oregon (US West)*: pick *AWS US West 2 (Oregon)*).
+2. **Create project**: name `codekeys`, Postgres version **16**, region **AWS Europe Central 1 (Frankfurt)**,
+   the same area as the API (`render.yaml` sets Render's region to `frankfurt`).
 3. On the project dashboard click **Connect**. Choose the `neondb` database, turn **Connection pooling off**
    (the API keeps its own small pool, and migrations need a direct connection), and copy the connection string.
-   It looks like `postgresql://neondb_owner:...@ep-...us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require`.
+   It looks like `postgresql://neondb_owner:...@ep-...eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`.
    Paste it as-is: the API converts `postgresql://` to the psycopg 3 driver by itself.
 
 ## 2. Render: the API (browser)

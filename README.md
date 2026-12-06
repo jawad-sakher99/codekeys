@@ -7,6 +7,8 @@ A typing trainer for programmers. You practise typing real **Git & GitHub CLI**,
 
 **Live demo:** coming soon (see [docs/DEPLOY.md](docs/DEPLOY.md))
 
+The API is on Render's free plan, so the first request after a quiet period can take up to about a minute.
+
 ![Typing a lesson: a typo is fixed with Backspace, then the explanation card appears](docs/images/demo.gif)
 
 ## Features

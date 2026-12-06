@@ -5,6 +5,8 @@ services:
     name: codekeys-api
     runtime: docker
     plan: free
+    # same area as the Neon database (AWS Europe Central 1, Frankfurt); a region cannot be changed later
+    region: frankfurt
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /health
