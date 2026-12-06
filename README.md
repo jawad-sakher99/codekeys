@@ -18,7 +18,7 @@ with a one-line explanation of every line you type.
 Requirements: Docker Desktop, Python 3.12, Node.js 22+.
 
 ```bash
-cp .env.example .env            # once
+cp .env.example .env            # once, then set JWT_SECRET (see the comment in .env)
 docker compose up -d            # PostgreSQL on localhost:5434
 
 # backend (terminal 2)
@@ -34,6 +34,9 @@ cd frontend
 npm install                     # once
 npm run dev                     # http://localhost:5175
 ```
+
+The browser only talks to the frontend's origin: Vite forwards `/api/*` to the API on port 8000.
+That keeps the login cookie first-party (see *Security* below).
 
 ## Tests
 

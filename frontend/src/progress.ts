@@ -1,6 +1,6 @@
 /**
  * Guest progress, kept in localStorage and keyed by the lesson's stable key (e.g. "git-branches"),
- * so a renamed or reordered lesson keeps its progress. Logged-in users get server-side progress in Phase 5.
+ * so a renamed or reordered lesson keeps its progress. Logged-in users get the same shape from GET /progress.
  */
 import type { Result } from './engine/metrics'
 
@@ -38,6 +38,15 @@ export function recordResult(key: string, result: Result): Progress {
     // storage full or disabled: the result is still shown, it just is not remembered
   }
   return progress
+}
+
+/** Called after the guest progress was copied to an account. */
+export function clearProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // storage disabled: nothing to clear
+  }
 }
 
 /** A lesson is passed with at least 1 star (>= 90% accuracy). */

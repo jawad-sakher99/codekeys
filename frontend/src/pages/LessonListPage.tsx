@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useApi, type Language, type LessonSummary } from '../api'
 import Stars from '../components/Stars'
-import { isPassed, isUnlocked, loadProgress } from '../progress'
+import { isPassed, isUnlocked } from '../progress'
+import { useSession } from '../session'
 
 const LEVELS: Record<number, string> = { 1: 'Symbols', 2: 'Commands', 3: 'Lines', 4: 'Snippets' }
 
@@ -11,11 +12,11 @@ export default function LessonListPage() {
   const { data: lessons, error } = useApi<LessonSummary[]>(`/languages/${slug}/lessons`)
   const { data: languages } = useApi<Language[]>('/languages')
   const name = languages?.find((l) => l.slug === slug)?.name ?? slug
-  const progress = loadProgress()
+  const { progress, ready } = useSession()
   const [chosenLevel, setChosenLevel] = useState<number | null>(null)
 
   if (error) return <p className="text-error">{error}</p>
-  if (!lessons) return <p className="text-muted">Loading lessons…</p>
+  if (!lessons || !ready) return <p className="text-muted">Loading lessons…</p>
 
   const rows = lessons.map((lesson, i) => ({
     lesson,

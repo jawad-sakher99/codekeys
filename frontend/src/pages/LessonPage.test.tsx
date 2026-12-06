@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { loadProgress } from '../progress'
 import { mockApi } from '../test/mockApi'
+import { renderPage } from '../test/render'
 import LessonPage from './LessonPage'
 
 const lesson = (over: object) => ({
@@ -34,13 +34,7 @@ const press = (key: string) => act(() => void fireEvent.keyDown(window, { key })
 const typeText = (text: string) => [...text].forEach(press)
 
 const renderAt = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/lesson/:id" element={<LessonPage />} />
-      </Routes>
-    </MemoryRouter>,
-  )
+  renderPage(<LessonPage />, path, '/lesson/:id')
 
 test('type a whole lesson, see results, progress is saved, next lesson opens', async () => {
   renderAt('/lesson/1')

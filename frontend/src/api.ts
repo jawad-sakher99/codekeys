@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+// Same origin as the page (/api is proxied to the backend), so the httpOnly login cookie is first-party.
+export const API_URL = import.meta.env.VITE_API_URL ?? '/api'
 
 // Response shapes of the backend (backend/app/schemas.py)
 export interface Language {
@@ -43,14 +44,34 @@ export class ApiError extends Error {
   }
 }
 
-export async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`)
+export interface User {
+  id: number
+  username: string
+  email: string
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, init)
   if (!res.ok) {
     const detail = await res.json().then((b) => b.detail, () => null)
     throw new ApiError(typeof detail === 'string' ? detail : `Request failed (${res.status})`, res.status)
   }
-  return res.json()
+  return res.status === 204 ? (undefined as T) : res.json()
 }
+
+export const getJson = <T>(path: string) => request<T>(path)
+
+/** State-changing call. The custom header is the CSRF guard: the API refuses any POST without it,
+ * and another site cannot add it to a request without a CORS preflight that the API never accepts. */
+export const postJson = <T>(path: string, body?: unknown) =>
+  request<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'codekeys' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+/** First message of a failed call: the API's own text, or a network message. */
+export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : 'Cannot reach the API')
 
 export async function getHealth(): Promise<boolean> {
   try {
@@ -67,7 +88,7 @@ export function useApi<T>(path: string): { data?: T; error?: string } {
     let current = true
     getJson<T>(path).then(
       (data) => current && setState({ path, data }),
-      (e: Error) => current && setState({ path, error: e instanceof ApiError ? e.message : 'Cannot reach the API' }),
+      (e: unknown) => current && setState({ path, error: errorText(e) }),
     )
     return () => {
       current = false

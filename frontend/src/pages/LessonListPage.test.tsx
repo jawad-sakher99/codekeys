@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mockApi } from '../test/mockApi'
+import { renderPage } from '../test/render'
 import LessonListPage from './LessonListPage'
 
 const lessons = [
@@ -21,13 +21,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const renderList = () =>
-  render(
-    <MemoryRouter initialEntries={['/learn/git']}>
-      <Routes>
-        <Route path="/learn/:slug" element={<LessonListPage />} />
-      </Routes>
-    </MemoryRouter>,
-  )
+  renderPage(<LessonListPage />, '/learn/git', '/learn/:slug')
 
 test('only the first lesson is open for a new guest', async () => {
   renderList()
@@ -64,12 +58,6 @@ test('level tabs switch the visible lessons', async () => {
 })
 
 test('unknown language shows the API error', async () => {
-  render(
-    <MemoryRouter initialEntries={['/learn/cobol']}>
-      <Routes>
-        <Route path="/learn/:slug" element={<LessonListPage />} />
-      </Routes>
-    </MemoryRouter>,
-  )
+  renderPage(<LessonListPage />, '/learn/cobol', '/learn/:slug')
   expect(await screen.findByText('Not found')).toBeInTheDocument()
 })

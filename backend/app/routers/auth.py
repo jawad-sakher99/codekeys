@@ -63,13 +63,12 @@ def login(body: LoginIn, request: Request, response: Response, db: DB) -> UserOu
     # per IP: every try counts (one attacker, many accounts)
     _limit(f"login:ip:{_client_ip(request)}", ip_limiter)
     user = db.scalar(select(User).where(or_(User.username == body.login, User.email == body.login)))
-    # per account: only failures count, keyed by the account (username or email give the same key),
-    # and a success clears them. Someone guessing can still block an account for 5 minutes at most.
+    # per account, keyed by the account (username or email give the same key). The slot is taken BEFORE
+    # the password check (no race between parallel requests) and given back on success, so in effect
+    # only failures count. Someone guessing can still block an account for 5 minutes at most.
     account = f"login:user:{user.id if user else body.login}"
-    if (wait := auth_limiter.wait(account)) is not None:
-        raise _too_many(wait)
+    _limit(account)
     if not check_login(body.password, user.password_hash if user else None):
-        auth_limiter.hit(account)
         # same message for unknown user and wrong password: do not reveal which accounts exist
         raise HTTPException(401, "Wrong username or password")
     auth_limiter.forget(account)

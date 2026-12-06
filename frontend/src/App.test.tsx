@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
+import SessionProvider from './components/SessionProvider'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { mockApi } from './test/mockApi'
@@ -10,7 +11,9 @@ afterEach(() => vi.unstubAllGlobals())
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <SessionProvider>
+        <App />
+      </SessionProvider>
     </MemoryRouter>,
   )
 
@@ -32,8 +35,8 @@ test('shows the API error when languages cannot load', async () => {
   expect(await screen.findByText('Cannot reach the API')).toBeInTheDocument()
 })
 
-test('unknown pages show a not-found message', () => {
+test('unknown pages show a not-found message', async () => {
   mockApi({})
   renderAt('/nope')
-  expect(screen.getByText(/Page not found/)).toBeInTheDocument()
+  expect(await screen.findByText(/Page not found/)).toBeInTheDocument()
 })

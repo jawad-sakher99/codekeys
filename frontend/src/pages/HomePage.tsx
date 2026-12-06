@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import { useApi, type Language } from '../api'
-import { isPassed, loadProgress } from '../progress'
+import { isPassed } from '../progress'
+import { useSession } from '../session'
 
 export default function HomePage() {
   const { data: languages, error } = useApi<Language[]>('/languages')
-  const progress = loadProgress()
+  const { progress } = useSession()
   // lesson keys start with the language slug (checked by the backend content tests)
   const passedIn = (slug: string) => Object.keys(progress).filter((k) => k.startsWith(`${slug}-`) && isPassed(progress, k)).length
 

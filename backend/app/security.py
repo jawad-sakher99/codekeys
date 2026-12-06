@@ -66,23 +66,18 @@ class RateLimiter:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()  # sync endpoints run in a thread pool
 
-    def wait(self, key: str, now: float | None = None) -> float | None:
-        """Seconds to wait if `key` is at its limit, else None. Records nothing."""
+    def hit(self, key: str, now: float | None = None) -> float | None:
+        """Record a hit if allowed. Returns None if allowed, or the seconds to wait if the limit is reached.
+        Check and record happen under one lock, so parallel requests cannot all slip under the limit."""
         now = time.monotonic() if now is None else now
         with self._lock:
             hits = self._hits[key]
             while hits and hits[0] <= now - self.window:
                 hits.popleft()
-            return hits[0] + self.window - now if len(hits) >= self.limit else None
-
-    def hit(self, key: str, now: float | None = None) -> float | None:
-        """Record a hit if allowed. Returns None if allowed, or the seconds to wait if the limit is reached."""
-        now = time.monotonic() if now is None else now
-        if (wait := self.wait(key, now)) is not None:
-            return wait
-        with self._lock:
-            self._hits[key].append(now)
-        return None
+            if len(hits) >= self.limit:
+                return hits[0] + self.window - now
+            hits.append(now)
+            return None
 
     def forget(self, key: str) -> None:
         with self._lock:
