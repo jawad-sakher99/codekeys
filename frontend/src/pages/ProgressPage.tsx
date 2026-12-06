@@ -11,6 +11,9 @@ interface Stats {
 
 const showKey = (k: string) => (k === '\n' ? '↵' : k === ' ' ? '␣' : k === '\t' ? '⇥' : k)
 
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 export default function ProgressPage() {
   const { ready, user } = useSession()
   if (!ready) return <p className="text-muted">Loading…</p>
@@ -48,7 +51,7 @@ function Dashboard() {
               {l.best_wpm ?? '–'} <span className="text-sm text-muted">best wpm</span>
             </p>
             <p className="mt-1 text-xs text-muted">
-              {l.lessons_passed}/{l.lesson_count} lessons · {l.tests_taken} tests
+              {l.lessons_passed}/{l.lesson_count} lessons · {plural(l.tests_taken, 'test')}
             </p>
           </li>
         ))}
@@ -65,7 +68,7 @@ function Dashboard() {
       ) : (
         <>
           <div>
-            <h2 className="mb-3 text-sm text-muted">Accuracy, last {data.history.length} results</h2>
+            <h2 className="mb-3 text-sm text-muted">Accuracy, last {plural(data.history.length, 'result')}</h2>
             <AccuracyChart points={data.history} />
           </div>
           <div>

@@ -38,7 +38,7 @@ export default function AccuracyChart({ points }: { points: Point[] }) {
     <figure>
       <div className="relative">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img"
-          aria-label={`Accuracy of your last ${points.length} results, from ${points[0].accuracy}% to ${points[points.length - 1].accuracy}%`}>
+          aria-label={`Accuracy of your last ${points.length === 1 ? 'result' : `${points.length} results`}, from ${points[0].accuracy}% to ${points[points.length - 1].accuracy}%`}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="stroke-border" strokeWidth={1} />
