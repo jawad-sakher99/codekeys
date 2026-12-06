@@ -40,6 +40,16 @@ npm run dev                     # http://localhost:5175
 The browser only talks to the frontend's origin: Vite forwards `/api/*` to the API on port 8000.
 That keeps the login cookie first-party (see *Security* below).
 
+### Or: the whole app in Docker
+
+```bash
+cp .env.example .env            # once, then set JWT_SECRET
+docker compose --profile app up --build    # http://localhost:8080
+```
+
+The API container runs the migrations and loads the lessons on start; nginx serves the React build and
+forwards `/api` to the API.
+
 ## Tests and lint
 
 ```bash

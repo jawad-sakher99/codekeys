@@ -1,4 +1,5 @@
-# Local development: PostgreSQL only. The app itself runs without Docker (see README).
+# Local development: `docker compose up -d` starts PostgreSQL only (the app runs without Docker, see README).
+# Whole app in containers: `docker compose --profile app up --build` -> http://localhost:8080
 services:
   db:
     image: postgres:16-alpine
@@ -15,6 +16,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    profiles: [app]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-codekeys}:${POSTGRES_PASSWORD:-codekeys}@db:5432/${POSTGRES_DB:-codekeys}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      COOKIE_SECURE: "false" # plain http on localhost
+      # only the web container can reach the API (no published port), so its forwarded IP can be trusted
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    profiles: [app]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
