@@ -1,0 +1,65 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.db import get_db
+from app.models import Language, Lesson, LessonItem
+from app.schemas import ItemOut, LanguageOut, LessonOut, LessonSummary
+
+router = APIRouter(tags=["lessons"])
+
+DB = Annotated[Session, Depends(get_db)]
+
+
+@router.get("/languages")
+def list_languages(db: DB) -> list[LanguageOut]:
+    rows = db.execute(
+        select(Language.slug, Language.name, func.count(Lesson.id))
+        .outerjoin(Lesson)
+        .group_by(Language.id)
+        .order_by(Language.position)
+    )
+    return [LanguageOut(slug=slug, name=name, lesson_count=n) for slug, name, n in rows]
+
+
+@router.get("/languages/{slug}/lessons")
+def list_lessons(slug: str, db: DB) -> list[LessonSummary]:
+    language_id = db.scalar(select(Language.id).where(Language.slug == slug))
+    if language_id is None:
+        raise HTTPException(404, "Language not found")
+    rows = db.execute(
+        select(Lesson, func.count(LessonItem.id))
+        .outerjoin(LessonItem)
+        .where(Lesson.language_id == language_id)
+        .group_by(Lesson.id)
+        .order_by(Lesson.position)
+    )
+    return [
+        LessonSummary(id=l.id, level=l.level, position=l.position, title=l.title, item_count=n) for l, n in rows
+    ]
+
+
+@router.get("/lessons/{lesson_id}")
+def get_lesson(lesson_id: int, db: DB) -> LessonOut:
+    lesson = db.scalar(
+        select(Lesson).where(Lesson.id == lesson_id).options(selectinload(Lesson.items), selectinload(Lesson.language))
+    )
+    if lesson is None:
+        raise HTTPException(404, "Lesson not found")
+    next_id = db.scalar(
+        select(Lesson.id)
+        .where(Lesson.language_id == lesson.language_id, Lesson.position > lesson.position)
+        .order_by(Lesson.position)
+        .limit(1)
+    )
+    return LessonOut(
+        id=lesson.id,
+        language=lesson.language.slug,
+        level=lesson.level,
+        position=lesson.position,
+        title=lesson.title,
+        items=[ItemOut(text=i.text, explanation=i.explanation) for i in lesson.items],
+        next_lesson_id=next_id,
+    )
