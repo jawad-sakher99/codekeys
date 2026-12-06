@@ -1,0 +1,254 @@
+{
+  "slug": "terminal",
+  "name": "Terminal (bash)",
+  "position": 2,
+  "lessons": [
+    {
+      "level": 1,
+      "title": "Shell symbols",
+      "items": [
+        { "text": "|", "explanation": "Pipe: sends the output of one command into the next one." },
+        { "text": ">", "explanation": "Writes output to a file, replacing what was in it." },
+        { "text": ">>", "explanation": "Appends output to the end of a file." },
+        { "text": "<", "explanation": "Feeds a file into a command as its input." },
+        { "text": "&&", "explanation": "Runs the next command only if the previous one succeeded." },
+        { "text": "||", "explanation": "Runs the next command only if the previous one failed." },
+        { "text": "~", "explanation": "Your home directory, e.g. /home/ada." },
+        { "text": "..", "explanation": "The parent directory: one level up." },
+        { "text": "*", "explanation": "Wildcard: matches any file names, e.g. *.txt." },
+        { "text": "2>&1", "explanation": "Sends errors (stream 2) to the same place as normal output (stream 1)." },
+        { "text": "&", "explanation": "At the end of a command: runs it in the background." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Common flags",
+      "items": [
+        { "text": "-l", "explanation": "Long format for ls: permissions, owner, size and date." },
+        { "text": "-a", "explanation": "All: ls -a also shows hidden files that start with a dot." },
+        { "text": "-la", "explanation": "Short flags combine: -l and -a together." },
+        { "text": "-r", "explanation": "Recursive: work on folders and everything inside them." },
+        { "text": "-h", "explanation": "Human-readable sizes like 4.2K or 1.1G." },
+        { "text": "-n", "explanation": "With grep: shows line numbers. With head and tail: how many lines." },
+        { "text": "-i", "explanation": "With grep: ignore case. With rm or cp: ask before overwriting or deleting." },
+        { "text": "-p", "explanation": "With mkdir: create parent folders too, no error if they exist." },
+        { "text": "-f", "explanation": "With tail: keep following the file as new lines are written." },
+        { "text": "--help", "explanation": "Prints a short usage summary of almost any command." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Paths",
+      "items": [
+        { "text": "/", "explanation": "The root: the top of the Linux file system." },
+        { "text": "~/projects", "explanation": "The projects folder inside your home directory." },
+        { "text": "../src", "explanation": "The src folder next to the current one." },
+        { "text": "./run.sh", "explanation": "Runs a script in the current folder; the ./ is needed for files not on PATH." },
+        { "text": "/etc/hosts", "explanation": "System config lives in /etc; hosts maps names to IP addresses." },
+        { "text": "/var/log", "explanation": "Where system and service log files are kept." },
+        { "text": "/tmp", "explanation": "Temporary files; usually cleared on reboot." },
+        { "text": "*.txt", "explanation": "Every file in the current folder that ends in .txt." },
+        { "text": "~/.bashrc", "explanation": "Runs when a bash shell starts: aliases and environment settings go here." },
+        { "text": "/dev/null", "explanation": "A black hole: anything written there is thrown away." }
+      ]
+    },
+    {
+      "level": 1,
+      "title": "Variables and quotes",
+      "items": [
+        { "text": "$PATH", "explanation": "The folders the shell searches for commands, separated by colons." },
+        { "text": "$HOME", "explanation": "Your home directory, the same place as ~." },
+        { "text": "$USER", "explanation": "The name of the logged-in user." },
+        { "text": "$?", "explanation": "Exit code of the last command: 0 means success." },
+        { "text": "\"$1\"", "explanation": "The first argument of a script, quoted so spaces do not split it." },
+        { "text": "'$HOME'", "explanation": "Single quotes print the text literally: no variable expansion." },
+        { "text": "$(date)", "explanation": "Command substitution: replaced by the output of date." },
+        { "text": "${name}", "explanation": "Braces mark where the variable name ends, as in ${name}_backup." },
+        { "text": "$#", "explanation": "Number of arguments given to a script." },
+        { "text": "!!", "explanation": "Repeats the previous command, e.g. sudo !! when you forgot sudo." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Moving around",
+      "items": [
+        { "text": "pwd", "explanation": "Print working directory: where you are right now." },
+        { "text": "ls", "explanation": "Lists the files in the current folder." },
+        { "text": "ls -la", "explanation": "Lists all files, hidden ones too, with details." },
+        { "text": "cd src", "explanation": "Change directory into src." },
+        { "text": "cd ..", "explanation": "Goes up one folder." },
+        { "text": "cd ~", "explanation": "Goes to your home directory (cd alone does the same)." },
+        { "text": "cd -", "explanation": "Jumps back to the previous directory." },
+        { "text": "tree -L 2", "explanation": "Shows folders as a tree, two levels deep (may need installing)." },
+        { "text": "clear", "explanation": "Clears the terminal screen. Ctrl+L does the same." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Working with files",
+      "items": [
+        { "text": "touch notes.txt", "explanation": "Creates an empty file, or updates the time of an existing one." },
+        { "text": "mkdir src", "explanation": "Creates a folder called src." },
+        { "text": "mkdir -p a/b/c", "explanation": "Creates nested folders in one go." },
+        { "text": "cp a.txt b.txt", "explanation": "Copies a.txt to b.txt." },
+        { "text": "mv old.txt new.txt", "explanation": "Renames a file; mv also moves files between folders." },
+        { "text": "rm notes.txt", "explanation": "Deletes a file. There is no trash: it is gone." },
+        { "text": "rmdir build", "explanation": "Removes a folder, only if it is empty." },
+        { "text": "cat README.md", "explanation": "Prints a whole file to the terminal." },
+        { "text": "less app.log", "explanation": "Opens a long file page by page; q quits, / searches." },
+        { "text": "head -n 5 data.csv", "explanation": "Shows the first 5 lines, e.g. a CSV header and a few rows." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Find and inspect",
+      "items": [
+        { "text": "grep TODO main.py", "explanation": "Prints every line of main.py that contains TODO." },
+        { "text": "grep -rn import src", "explanation": "Searches all files under src and shows file names and line numbers." },
+        { "text": "find . -name \"*.py\"", "explanation": "Finds every Python file below the current folder." },
+        { "text": "wc -l data.csv", "explanation": "Counts the lines in a file." },
+        { "text": "which python3", "explanation": "Shows the full path of the python3 that would run." },
+        { "text": "file image.png", "explanation": "Tells you what kind of data a file really contains." },
+        { "text": "du -sh *", "explanation": "Size of each file and folder here, in readable units." },
+        { "text": "df -h", "explanation": "Free and used space on each disk." },
+        { "text": "tail -f app.log", "explanation": "Shows new log lines live as they are written. Ctrl+C stops." }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Processes and system",
+      "items": [
+        { "text": "ps aux", "explanation": "Lists every running process with its PID, user and memory use." },
+        { "text": "top", "explanation": "Live view of CPU and memory use per process; q quits." },
+        { "text": "kill 1234", "explanation": "Asks process 1234 to stop." },
+        { "text": "jobs", "explanation": "Lists commands running in the background of this shell." },
+        { "text": "fg", "explanation": "Brings the last background job back to the foreground." },
+        { "text": "history", "explanation": "Lists the commands you ran before, numbered." },
+        { "text": "whoami", "explanation": "Prints your user name." },
+        { "text": "uname -a", "explanation": "Kernel and system information." },
+        { "text": "sudo apt update", "explanation": "Refreshes the package list on Debian/Ubuntu, as administrator." },
+        { "text": "echo $SHELL", "explanation": "Shows which shell you use, e.g. /bin/bash." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Search like a pro",
+      "items": [
+        { "text": "grep -rn \"TODO\" src/", "explanation": "Every TODO in the code, with file and line number." },
+        { "text": "grep -i \"error\" app.log | wc -l", "explanation": "Counts the log lines that mention error, any case." },
+        { "text": "find . -type f -name \"*.log\" -mtime +7", "explanation": "Log files that were last changed more than 7 days ago." },
+        { "text": "find . -name \"__pycache__\" -type d", "explanation": "Lists all Python cache folders." },
+        { "text": "grep -v \"^#\" config.ini", "explanation": "Shows the file without comment lines (-v inverts the match)." },
+        { "text": "ls -lt | head -n 5", "explanation": "The five most recently changed files." },
+        { "text": "history | grep ssh", "explanation": "Finds an ssh command you ran before." },
+        { "text": "sort names.txt | uniq -c | sort -rn", "explanation": "Counts duplicate lines and lists the most frequent first." },
+        { "text": "cut -d, -f1 users.csv | sort | uniq", "explanation": "First column of a CSV, without duplicates." },
+        { "text": "awk '{print $1}' access.log | sort | uniq -c", "explanation": "Counts requests per IP address in a web server log." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Files and permissions",
+      "items": [
+        { "text": "chmod +x deploy.sh", "explanation": "Makes a script executable so you can run ./deploy.sh." },
+        { "text": "chmod 600 ~/.ssh/id_ed25519", "explanation": "Only you can read or write your private SSH key; ssh requires it." },
+        { "text": "ls -l deploy.sh", "explanation": "Shows the permissions, like -rwxr-xr-x, owner and size." },
+        { "text": "cp -r src/ backup/", "explanation": "Copies a folder with everything inside it." },
+        { "text": "mv *.jpg photos/", "explanation": "Moves every .jpg file into the photos folder." },
+        { "text": "ln -s ~/projects/app current", "explanation": "Creates a shortcut (symbolic link) called current." },
+        { "text": "tar -czf backup.tar.gz src/", "explanation": "Packs and compresses src into one archive." },
+        { "text": "tar -xzf backup.tar.gz", "explanation": "Extracts a .tar.gz archive here." },
+        { "text": "zip -r site.zip public/", "explanation": "Creates a zip file of the public folder." },
+        { "text": "sudo chown -R ada:ada /srv/app", "explanation": "Makes user ada the owner of the folder and everything in it." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Redirects and pipes",
+      "items": [
+        { "text": "echo \"hello\" > greeting.txt", "explanation": "Writes hello into a file, replacing its contents." },
+        { "text": "echo \"world\" >> greeting.txt", "explanation": "Adds a line to the end of the file." },
+        { "text": "python3 app.py > out.log 2>&1", "explanation": "Saves both output and errors of the program to out.log." },
+        { "text": "grep 404 access.log | wc -l", "explanation": "How many requests returned 404." },
+        { "text": "./build.sh 2> errors.txt", "explanation": "Keeps normal output on screen and writes only errors to a file." },
+        { "text": "command -v docker || echo \"docker missing\"", "explanation": "Prints a warning only when docker is not installed." },
+        { "text": "mkdir build && cd build", "explanation": "Enters the folder only if creating it worked." },
+        { "text": "sort < names.txt > sorted.txt", "explanation": "Reads from one file and writes the sorted result to another." },
+        { "text": "ls /nope 2>/dev/null", "explanation": "Hides the error message by throwing it away." },
+        { "text": "make test | tee test.log", "explanation": "Shows output on screen and saves a copy to test.log." }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Network and environment",
+      "items": [
+        { "text": "curl -I https://example.com", "explanation": "Fetches only the HTTP headers: status code, server, caching." },
+        { "text": "curl -s https://api.github.com/users/octocat", "explanation": "Calls a JSON API quietly and prints the response." },
+        { "text": "wget https://example.com/file.zip", "explanation": "Downloads a file into the current folder." },
+        { "text": "ssh ada@203.0.113.10", "explanation": "Opens a shell on a remote server as user ada." },
+        { "text": "scp report.pdf ada@203.0.113.10:~/", "explanation": "Copies a file to the home folder on a remote server over SSH." },
+        { "text": "ping -c 4 example.com", "explanation": "Sends 4 test packets to check that a host is reachable." },
+        { "text": "export API_URL=http://localhost:8000", "explanation": "Sets an environment variable for this shell and the programs it starts." },
+        { "text": "env | grep API", "explanation": "Shows environment variables whose name or value contains API." },
+        { "text": "source .venv/bin/activate", "explanation": "Activates a Python virtual environment in this shell." },
+        { "text": "ss -tulpn", "explanation": "Lists listening network ports and which program owns them." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Project setup",
+      "items": [
+        { "text": "mkdir my-app\ncd my-app\ngit init", "explanation": "Create a project folder, enter it, and start a repository." },
+        { "text": "python3 -m venv .venv\nsource .venv/bin/activate\npip install -r requirements.txt", "explanation": "Isolated Python environment with the project's dependencies." },
+        { "text": "mkdir -p src tests\ntouch src/__init__.py tests/test_app.py\nls -R", "explanation": "Lay out a Python project and list it recursively." },
+        { "text": "cp .env.example .env\nnano .env", "explanation": "Make your own settings file from the template and edit it." },
+        { "text": "npm install\nnpm run dev", "explanation": "Install a JavaScript project's packages and start its dev server." },
+        { "text": "cd ~/projects\nls -la\ncd -", "explanation": "Look inside another folder, then jump back." },
+        { "text": "echo 'alias gs=\"git status\"' >> ~/.bashrc\nsource ~/.bashrc", "explanation": "Add a shortcut command and load it without opening a new shell." },
+        { "text": "which python3\npython3 --version\npip --version", "explanation": "Check which Python and pip you are really using." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Logs and debugging",
+      "items": [
+        { "text": "tail -n 50 app.log\ngrep -n \"ERROR\" app.log", "explanation": "Read the end of a log, then find every error line." },
+        { "text": "ps aux | grep uvicorn\nkill 4321", "explanation": "Find the PID of a running server and stop it." },
+        { "text": "lsof -i :8000\nkill 4321", "explanation": "Find which process holds port 8000 and stop it." },
+        { "text": "df -h\ndu -sh * | sort -h", "explanation": "Disk full? Check free space, then find the biggest folders." },
+        { "text": "systemctl status nginx\njournalctl -u nginx --since \"1 hour ago\"", "explanation": "Is the service running, and what did it log in the last hour?" },
+        { "text": "grep -c \"404\" access.log\ngrep \"404\" access.log | tail -n 5", "explanation": "Count the 404s, then look at the latest ones." },
+        { "text": "curl -s http://localhost:8000/health\necho \"exit code: $?\"", "explanation": "Call a health endpoint and print curl's exit code." },
+        { "text": "free -h\nuptime", "explanation": "Memory use, and how long and how loaded the machine has been." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Bash scripts",
+      "items": [
+        { "text": "#!/usr/bin/env bash\nset -euo pipefail\necho \"Deploying...\"", "explanation": "Script header: run with bash and stop on any error or unset variable." },
+        { "text": "for f in *.png; do\n    echo \"$f\"\ndone", "explanation": "Loop over every PNG file in the folder." },
+        { "text": "if [ -f .env ]; then\n    echo \"found .env\"\nfi", "explanation": "Do something only if a file exists." },
+        { "text": "name=\"Ada\"\necho \"Hello, $name\"", "explanation": "Set a variable (no spaces around =) and use it." },
+        { "text": "count=$(ls | wc -l)\necho \"$count files\"", "explanation": "Store a command's output in a variable." },
+        { "text": "while read -r line; do\n    echo \"$line\"\ndone < names.txt", "explanation": "Read a file line by line." },
+        { "text": "backup() {\n    tar -czf \"$1.tar.gz\" \"$1\"\n}\nbackup src", "explanation": "Define a small function and call it with an argument." },
+        { "text": "chmod +x deploy.sh\n./deploy.sh", "explanation": "Make a script executable, then run it." }
+      ]
+    },
+    {
+      "level": 4,
+      "title": "Cleanup and archives",
+      "items": [
+        { "text": "find . -name \"*.pyc\" -delete\nfind . -name \"__pycache__\" -type d -empty -delete", "explanation": "Remove Python bytecode, then the cache folders left empty." },
+        { "text": "rm -rf node_modules\nnpm install", "explanation": "Reinstall all JavaScript packages from scratch." },
+        { "text": "tar -czf logs.tar.gz logs/\nls -lh logs.tar.gz", "explanation": "Archive a folder and check how big the archive is." },
+        { "text": "mkdir -p archive\nmv *.log archive/", "explanation": "Tidy up: move all log files into an archive folder." },
+        { "text": "find ~/Downloads -size +100M\nfind /tmp -user \"$USER\" -mtime +7 -type f", "explanation": "Find big downloads and your old temp files before deleting anything." },
+        { "text": "rm -i old_*.txt\nls", "explanation": "Delete matching files, confirming each one, then check." },
+        { "text": "du -sh ~/.cache\nrm -rf ~/.cache/pip", "explanation": "See how big the cache is, then clear pip's download cache." },
+        { "text": "zip -r site.zip public/\nunzip -l site.zip", "explanation": "Create a zip file and list what is inside it." }
+      ]
+    }
+  ]
+}
