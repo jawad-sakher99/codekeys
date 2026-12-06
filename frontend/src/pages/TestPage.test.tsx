@@ -24,14 +24,16 @@ async function takeTest() {
   vi.useRealTimers()
 }
 
-test('a logged-in result is posted with the server ticket', async () => {
+test('a logged-in test asks for a run ticket on the first key and saves with it', async () => {
   const saved = vi.fn(() => ({ id: 1 }))
+  const started = vi.fn(() => ({ token: 'run-1' }))
   mockApi({ '/auth/me': ada, '/progress': {}, '/languages': [], '/languages/git/test?seconds=30&run=0': test30,
-    'POST /tests/attempts': saved })
+    'POST /tests/start': started, 'POST /tests/attempts': saved })
   renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
   await takeTest()
   expect(await screen.findByText('Saved')).toBeInTheDocument()
-  expect(saved).toHaveBeenCalledWith(expect.objectContaining({ token: 'ticket-1', accuracy: 100, errors: 0 }))
+  expect(started).toHaveBeenCalledWith({ token: 'ticket-1' })
+  expect(saved).toHaveBeenCalledWith(expect.objectContaining({ token: 'run-1', accuracy: 100, errors: 0 }))
   expect(screen.getByRole('button', { name: 'New test' })).toBeInTheDocument()
 })
 
@@ -40,7 +42,7 @@ test('a guest sees the result and an invitation to sign up', async () => {
   renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
   await takeTest()
   expect(await screen.findByRole('link', { name: 'Sign up' })).toBeInTheDocument()
-  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/tests/attempts'))).toBe(false)
+  expect(fetchMock.mock.calls.some(([url]) => /tests\/(start|attempts)/.test(String(url)))).toBe(false)
 })
 
 test('a rejected save is shown, and switching duration loads a new test', async () => {
@@ -48,6 +50,7 @@ test('a rejected save is shown, and switching duration loads a new test', async 
     '/auth/me': ada, '/progress': {}, '/languages': [],
     '/languages/git/test?seconds=30&run=0': test30,
     '/languages/git/test?seconds=60&run=0': { ...test30, duration_ms: 60_000, token: 'ticket-60' },
+    'POST /tests/start': { token: 'run-1' },
     'POST /tests/attempts': new Response(JSON.stringify({ detail: 'Test submitted before its time was up' }), { status: 422 }),
   })
   renderPage(<TestPage />, '/test?lang=git&s=30', '/test')

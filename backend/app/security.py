@@ -1,6 +1,7 @@
 """Passwords, login tokens and the login rate limit."""
 
 import time
+import uuid
 from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from threading import Lock
@@ -105,8 +106,8 @@ ip_limiter = RateLimiter(limit=30, window=300)
 
 
 def create_test_token(language_id: int, item_ids: list[int], duration_ms: int) -> str:
-    """Signed ticket for one timed test: which items were handed out, for how long, and when.
-    The server checks it on submit, so the duration is measured by the server, not the browser."""
+    """Items ticket, handed out with the test: which items, which language, how long. It cannot save a result
+    by itself (only a run ticket can), so it lives a day: a page left open for hours still starts a test."""
     now = datetime.now(UTC)
     payload = {
         "typ": "test",
@@ -114,17 +115,40 @@ def create_test_token(language_id: int, item_ids: list[int], duration_ms: int) -
         "items": item_ids,
         "dur": duration_ms,
         "iat": now,
-        "exp": now + timedelta(hours=1),
+        "exp": now + timedelta(hours=24),
     }
     return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM)
 
 
-def read_test_token(token: str) -> dict | None:
+def create_run_token(user_id: int, items_ticket: dict) -> str:
+    """Run ticket, issued when a logged-in user starts typing. Bound to that user, used once (`jti` is
+    stored with the result), with a precise server start time, and dead soon after the test ends."""
+    now = time.time()
+    payload = {
+        "typ": "run",
+        "sub": str(user_id),
+        "jti": str(uuid.uuid4()),
+        "lang": items_ticket["lang"],
+        "items": items_ticket["items"],
+        "dur": items_ticket["dur"],
+        "started": now,
+        "iat": int(now),
+        "exp": int(now + items_ticket["dur"] / 1000 + RUN_GRACE_S),
+    }
+    return jwt.encode(payload, get_settings().jwt_secret, algorithm=ALGORITHM)
+
+
+# time after the end of a test to send its result (slow network, a retry)
+RUN_GRACE_S = 60
+
+
+def read_ticket(token: str, typ: str) -> dict | None:
+    """The payload of a valid, unexpired ticket of this type, or None."""
     try:
         payload = jwt.decode(
             token, get_settings().jwt_secret, algorithms=[ALGORITHM], options={"require": ["exp", "iat"]}
         )
     except jwt.InvalidTokenError:
         return None
-    # a login token is signed with the same key: never accept one as a test ticket
-    return payload if payload.get("typ") == "test" else None
+    # login tokens and the two ticket types share the signing key: the type must match
+    return payload if payload.get("typ") == typ else None

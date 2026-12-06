@@ -40,3 +40,18 @@ test('the clock does not start before the first key', () => {
   expect(onFinish).not.toHaveBeenCalled()
   expect(screen.getByLabelText('30 seconds left')).toBeInTheDocument()
 })
+
+test('a key in the gap after time is up (before the next tick) ends the test and does not count', () => {
+  vi.useRealTimers()
+  vi.useFakeTimers({ toFake: ['performance'] }) // the 100 ms tick never fires here: only keys move the clock
+  const onFinish = vi.fn()
+  const onStart = vi.fn()
+  render(<TimedTest items={['ab']} durationMs={30_000} onStart={onStart} onFinish={onFinish} />)
+  press('a')
+  expect(onStart).toHaveBeenCalledTimes(1)
+  act(() => void vi.advanceTimersByTime(30_050))
+  press('b')
+  expect(onFinish).toHaveBeenCalledTimes(1)
+  expect(onFinish.mock.calls[0][0]).toMatchObject({ timeMs: 30_000, errors: 0, wpm: Math.round(1 / 5 / 0.5) })
+  expect(onStart).toHaveBeenCalledTimes(1)
+})

@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, literal_column, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.deps import DB, optional_user
@@ -17,26 +17,31 @@ RANKED_DURATION_MS = 60_000
 MIN_ACCURACY = 90
 
 
+def best_per_user(language_id: int) -> Select:
+    """Step 1: one row per user, their best qualifying test (PostgreSQL DISTINCT ON keeps the first row)."""
+    return (
+        select(Attempt.user_id, Attempt.wpm, Attempt.accuracy, Attempt.created_at)
+        .where(
+            Attempt.language_id == language_id,
+            # literals, not bound parameters: they must match the partial index's WHERE even when psycopg
+            # prepares the statement and PostgreSQL switches to a generic plan
+            Attempt.mode == literal_column("'test'"),
+            Attempt.duration_ms == literal_column(str(RANKED_DURATION_MS)),
+            Attempt.verified,
+            Attempt.accuracy >= literal_column(str(MIN_ACCURACY)),
+        )
+        .ext(distinct_on(Attempt.user_id))
+        .order_by(Attempt.user_id, Attempt.wpm.desc(), Attempt.accuracy.desc(), Attempt.created_at)
+    )
+
+
 @router.get("/leaderboard/{slug}")
 def leaderboard(slug: str, db: DB, user: Annotated[User | None, Depends(optional_user)]) -> LeaderboardOut:
     language_id = db.scalar(select(Language.id).where(Language.slug == slug))
     if language_id is None:
         raise HTTPException(404, "Language not found")
 
-    # 1. one row per user: their best qualifying test (PostgreSQL DISTINCT ON keeps the first row per user)
-    best = (
-        select(Attempt.user_id, Attempt.wpm, Attempt.accuracy, Attempt.created_at)
-        .where(
-            Attempt.language_id == language_id,
-            Attempt.mode == "test",
-            Attempt.duration_ms == RANKED_DURATION_MS,
-            Attempt.verified,
-            Attempt.accuracy >= MIN_ACCURACY,
-        )
-        .ext(distinct_on(Attempt.user_id))
-        .order_by(Attempt.user_id, Attempt.wpm.desc(), Attempt.accuracy.desc(), Attempt.created_at)
-        .subquery()
-    )
+    best = best_per_user(language_id).subquery()
     # 2. rank them: equal WPM and accuracy share a rank; the earlier result is listed first
     ranked = (
         select(

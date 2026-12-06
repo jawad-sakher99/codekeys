@@ -101,4 +101,6 @@ class Attempt(Base):
     duration_ms: Mapped[int | None]
     missed_keys: Mapped[dict[str, int]] = mapped_column(JSONB, server_default="{}")
     verified: Mapped[bool]
+    # id of the run ticket a test was saved with: unique, so one test run can be saved only once
+    ticket_id: Mapped[str | None] = mapped_column(String(36), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

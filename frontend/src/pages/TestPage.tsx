@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { errorText, postJson, useApi, type Language } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
@@ -26,6 +26,14 @@ export default function TestPage() {
   const [run, setRun] = useState(0)
   const { data: test, error } = useApi<Test>(`/languages/${lang}/test?seconds=${seconds}&run=${run}`)
   const [result, setResult] = useState<{ run: number; value: Result; status: string } | null>(null)
+  // run ticket, asked for on the first key: the server starts its own clock then and binds the test to the user
+  const runTicket = useRef<Promise<{ token: string }> | null>(null)
+
+  function start() {
+    if (!user || !test) return
+    runTicket.current = postJson<{ token: string }>('/tests/start', { token: test.token })
+    runTicket.current.catch(() => {}) // reported when the result is saved
+  }
 
   const choose = (next: { lang?: string; s?: number }) => {
     setParams({ lang: next.lang ?? lang, s: String(next.s ?? seconds) })
@@ -39,10 +47,11 @@ export default function TestPage() {
   async function finish(value: Result) {
     const thisRun = run
     setResult({ run: thisRun, value, status: user ? 'Saving…' : '' })
-    if (!user || !test) return
+    if (!user || !runTicket.current) return
     try {
+      const { token } = await runTicket.current
       await postJson('/tests/attempts', {
-        token: test.token,
+        token,
         wpm: value.wpm,
         raw_wpm: value.rawWpm,
         accuracy: value.accuracy,
@@ -94,7 +103,7 @@ export default function TestPage() {
           <ResultsScreen result={result.value} onRedo={newTest} kind="test" />
         </>
       ) : (
-        test && <TimedTest key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onFinish={finish} />
+        test && <TimedTest key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
       )}
     </section>
   )

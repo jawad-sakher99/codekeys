@@ -6,6 +6,8 @@ import CodeView from './CodeView'
 interface Props {
   items: string[]
   durationMs: number
+  /** Called on the first key: the moment the clock starts. */
+  onStart?: () => void
   onFinish: (result: Result) => void
 }
 
@@ -13,7 +15,7 @@ interface Props {
  * A timed test: the clock starts on the first key and never pauses. Each line ends with Enter, which
  * moves straight to the next line (no explanation cards). When time is up, whatever was typed counts.
  */
-export default function TimedTest({ items, durationMs, onFinish }: Props) {
+export default function TimedTest({ items, durationMs, onStart, onFinish }: Props) {
   const [engines, setEngines] = useState<EngineState[]>(() => items.map((t) => createEngine(`${t}\n`)))
   const [index, setIndex] = useState(0)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -39,6 +41,8 @@ export default function TimedTest({ items, durationMs, onFinish }: Props) {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (finished.current) return
+      // the 100 ms tick may not have noticed yet: a key after the time is up ends the test instead of counting
+      if (startedAt !== null && performance.now() - startedAt >= durationMs) return setNow(performance.now())
       const cur = engines[index]
       let next: EngineState
       if (e.key === 'Backspace') next = backspace(cur)
@@ -51,14 +55,17 @@ export default function TimedTest({ items, durationMs, onFinish }: Props) {
       // a focused button (e.g. "30s") would still be clicked by Space on keyup: typing owns the keyboard now
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       const t = performance.now()
-      if (startedAt === null) setStartedAt(t)
+      if (startedAt === null) {
+        setStartedAt(t)
+        onStart?.()
+      }
       setNow(t)
       setEngines(engines.map((s, i) => (i === index ? next : s)))
       if (isComplete(next) && index < engines.length - 1) setIndex(index + 1)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [engines, index, startedAt])
+  }, [engines, index, startedAt, durationMs, onStart])
 
   const elapsedMs = startedAt === null ? 0 : Math.min(durationMs, now - startedAt)
   const live = summarize(engines.slice(0, index + 1), elapsedMs)

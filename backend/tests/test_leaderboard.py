@@ -104,14 +104,15 @@ def test_unknown_language_is_404(client: TestClient, langs):
 
 
 def test_the_query_can_use_the_partial_index(db: Session, langs):
+    """Filters are SQL literals (not $1 parameters), so even a prepared, generic plan matches the index's WHERE."""
+    from app.routers.leaderboard import best_per_user
+
+    query = best_per_user(langs["git"])
+    sql = str(query.compile(dialect=db.get_bind().dialect))
+    assert "attempts.mode = 'test'" in sql
+    assert "attempts.duration_ms = 60000" in sql
+    assert "attempts.accuracy >= 90" in sql
     db.execute(text("SET LOCAL enable_seqscan = off"))  # tiny test table: make the planner show its options
-    plan = "\n".join(
-        db.scalars(
-            text(
-                "EXPLAIN SELECT DISTINCT ON (user_id) user_id, wpm FROM attempts "
-                "WHERE language_id = 1 AND mode = 'test' AND duration_ms = 60000 AND verified AND accuracy >= 90 "
-                "ORDER BY user_id, wpm DESC, accuracy DESC"
-            )
-        )
-    )
+    compiled = query.compile(dialect=db.get_bind().dialect, compile_kwargs={"literal_binds": True})
+    plan = " ".join(db.scalars(text(f"EXPLAIN {compiled}")))
     assert "ix_attempts_leaderboard" in plan
