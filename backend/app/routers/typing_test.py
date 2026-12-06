@@ -74,7 +74,10 @@ def start_run(body: TicketIn, user: CurrentUser) -> TicketIn:
 
 
 def check_test(body: TestAttemptIn, started: float, duration_ms: int, texts: list[str], now: float) -> str | None:
-    """Why this test result cannot be real, or None if it is plausible."""
+    """Why this test result cannot be real, or None if it is plausible.
+
+    shortcut: the browser still computes WPM/accuracy; these checks only bound them. If cheating on the
+    leaderboard becomes a real problem, send the keystroke log and recompute the result on the server."""
     if (now - started) * 1000 < duration_ms - CLOCK_SLACK_MS:
         return "Test submitted before its time was up"
     minutes = duration_ms / 60_000

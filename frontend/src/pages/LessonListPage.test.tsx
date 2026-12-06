@@ -59,5 +59,6 @@ test('level tabs switch the visible lessons', async () => {
 
 test('unknown language shows the API error', async () => {
   renderPage(<LessonListPage />, '/learn/cobol', '/learn/:slug')
-  expect(await screen.findByText('Not found')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Not found. Go home')
+  expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/')
 })

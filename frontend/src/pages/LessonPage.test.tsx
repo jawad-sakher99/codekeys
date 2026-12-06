@@ -62,5 +62,6 @@ test('a locked lesson cannot be opened by URL', async () => {
 
 test('unknown lesson shows the API error', async () => {
   renderAt('/lesson/99')
-  expect(await screen.findByText('Not found')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Not found. Go home')
+  expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/')
 })

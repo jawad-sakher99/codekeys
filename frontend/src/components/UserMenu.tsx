@@ -6,7 +6,7 @@ export default function UserMenu() {
   if (!ready) return null
   if (!user) {
     return (
-      <nav className="flex items-center gap-4 text-sm">
+      <nav aria-label="Account" className="flex items-center gap-4 text-sm whitespace-nowrap">
         <Link to="/login" className="text-muted hover:text-text">
           Log in
         </Link>
@@ -17,7 +17,7 @@ export default function UserMenu() {
     )
   }
   return (
-    <div className="flex items-center gap-4 text-sm">
+    <div className="flex items-center gap-4 text-sm whitespace-nowrap">
       <span className="font-mono text-muted">{user.username}</span>
       <button type="button" onClick={() => logout().catch(() => {})} className="text-muted hover:text-text">
         Log out

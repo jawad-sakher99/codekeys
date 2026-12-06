@@ -15,7 +15,12 @@ export default function LessonListPage() {
   const { progress, ready } = useSession()
   const [chosenLevel, setChosenLevel] = useState<number | null>(null)
 
-  if (error) return <p className="text-error">{error}</p>
+  if (error)
+    return (
+      <p role="alert" className="text-error">
+        {error}. <Link to="/" className="text-info hover:underline">Go home</Link>
+      </p>
+    )
   if (!lessons || !ready) return <p className="text-muted">Loading lessons…</p>
 
   const rows = lessons.map((lesson, i) => ({

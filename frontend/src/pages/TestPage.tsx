@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { errorText, postJson, useApi, type Language } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
+import KeyboardRequired from '../components/KeyboardRequired'
 import TimedTest from '../components/TimedTest'
 import type { Result } from '../engine/metrics'
 import { useSession } from '../session'
@@ -119,7 +120,11 @@ export default function TestPage() {
           <ResultsScreen result={result.value} onRedo={newTest} kind="test" />
         </>
       ) : (
-        test && <TimedTest key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
+        test && (
+          <KeyboardRequired>
+            <TimedTest key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
+          </KeyboardRequired>
+        )
       )}
     </section>
   )

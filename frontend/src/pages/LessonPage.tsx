@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorText, useApi, type Lesson } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
+import KeyboardRequired from '../components/KeyboardRequired'
 import TypingScreen from '../components/TypingScreen'
 import type { Result } from '../engine/metrics'
 import { isUnlocked } from '../progress'
@@ -16,7 +17,12 @@ export default function LessonPage() {
   // bumping the key remounts TypingScreen with fresh state (Redo)
   const [run, setRun] = useState(0)
 
-  if (error) return <p className="text-error">{error}</p>
+  if (error)
+    return (
+      <p role="alert" className="text-error">
+        {error}. <Link to="/" className="text-info hover:underline">Go home</Link>
+      </p>
+    )
   if (!lesson || !ready) return <p className="text-muted">Loading lesson…</p>
 
   const back = (
@@ -72,17 +78,19 @@ export default function LessonPage() {
   return (
     <section>
       <div className="max-w-3xl mx-auto mb-6">{back}</div>
-      <TypingScreen
-        key={`${id}-${run}`}
-        title={lesson.title}
-        items={lesson.items}
-        onFinish={(value) => {
-          setResult({ lessonId: id, value })
-          saveResult(lesson, value).catch((e) =>
-            setResult((r) => (r?.value === value ? { ...r, saveError: errorText(e) } : r)),
-          )
-        }}
-      />
+      <KeyboardRequired>
+        <TypingScreen
+          key={`${id}-${run}`}
+          title={lesson.title}
+          items={lesson.items}
+          onFinish={(value) => {
+            setResult({ lessonId: id, value })
+            saveResult(lesson, value).catch((e) =>
+              setResult((r) => (r?.value === value ? { ...r, saveError: errorText(e) } : r)),
+            )
+          }}
+        />
+      </KeyboardRequired>
     </section>
   )
 }

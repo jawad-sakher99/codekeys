@@ -18,6 +18,7 @@ export default function HomePage() {
 
       {error && <p className="mt-10 text-error">{error}</p>}
       {!languages && !error && <p className="mt-10 text-muted">Loading languages…</p>}
+      {languages?.length === 0 && <p className="mt-10 text-muted">No lessons yet. Check back soon.</p>}
 
       <ul className="mt-10 grid gap-4 sm:grid-cols-2">
         {languages?.map((lang) => (

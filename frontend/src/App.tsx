@@ -19,11 +19,12 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-border">
-        <div className="mx-auto max-w-5xl px-6 h-14 flex items-center justify-between">
-          <Link to="/" className="font-mono font-semibold">
+        {/* phones: logo + account on the first row, the nav on its own row below */}
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 py-3 sm:py-0 sm:h-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <Link to="/" className="font-mono font-semibold whitespace-nowrap">
             <span className="text-accent">&gt;_</span> CodeKeys
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-5 text-sm">
+          <nav aria-label="Main" className="order-last sm:order-none w-full sm:w-auto flex items-center gap-5 text-sm">
             {NAV.map(([to, label]) => (
               <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-accent' : 'text-muted hover:text-text')}>
                 {label}
@@ -33,7 +34,7 @@ export default function App() {
           <UserMenu />
         </div>
       </header>
-      <main className="flex-1 mx-auto max-w-5xl w-full px-6 py-12">
+      <main className="flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 sm:py-12">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/learn/:slug" element={<LessonListPage />} />
@@ -54,7 +55,7 @@ export default function App() {
         </Routes>
       </main>
       <footer className="border-t border-border">
-        <div className="mx-auto max-w-5xl px-6 h-12 flex items-center">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-12 flex items-center">
           <ApiStatus />
         </div>
       </footer>
