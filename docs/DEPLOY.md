@@ -113,4 +113,4 @@ Then add the live link to the top of `README.md` (replace *coming soon*), commit
 | Render log: `jwt_secret` ... `String should have at least 32 characters` | The Blueprint did not generate it: add a long random value in Render → Environment. |
 | Render log: `connection ... failed` / `SSL` | `DATABASE_URL` is wrong: copy it again from Neon (pooling off), including `?sslmode=require`. |
 | Logged in, but every request says *Not logged in* | `COOKIE_SECURE=true` needs HTTPS: always use the `https://` Vercel URL. |
-| *Too many attempts* for every user at once | The API is not seeing visitors' IPs: requests must go through Vercel, and `ORIGIN_SECRET` must be set on Render. |
+| *Too many attempts* for every user at once, or the Render log says `x-vercel-forwarded-for missing or invalid` | The API is not seeing visitors' IPs: requests must go through Vercel, and `ORIGIN_SECRET` must be set on Render. |
