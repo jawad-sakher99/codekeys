@@ -80,7 +80,18 @@ def test_production_refuses_to_start_without_an_origin_secret():
 
 
 @pytest.mark.parametrize("sent", ["203.0.113.7, 198.51.100.1", "not-an-ip", ""])
-def test_a_list_or_garbage_in_vercels_ip_header_is_not_trusted(monkeypatch, sent: str):
+def test_a_list_or_garbage_in_vercels_ip_header_is_not_trusted(monkeypatch, caplog, sent: str):
     monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
     request = SimpleNamespace(headers={"x-vercel-forwarded-for": sent}, client=SimpleNamespace(host="10.0.0.1"))
     assert _client_ip(request) == "10.0.0.1"
+    assert "x-vercel-forwarded-for missing or invalid" in caplog.text
+    assert "10.0.0.1" not in caplog.text and (not sent or sent not in caplog.text)
+
+
+def test_a_valid_vercel_ip_header_logs_nothing(monkeypatch, caplog):
+    monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
+    request = SimpleNamespace(
+        headers={"x-vercel-forwarded-for": "203.0.113.7"}, client=SimpleNamespace(host="10.0.0.1")
+    )
+    assert _client_ip(request) == "203.0.113.7"
+    assert caplog.text == ""

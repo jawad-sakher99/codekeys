@@ -1,6 +1,7 @@
 """Register, login, logout. The session is a JWT in an httpOnly cookie (see PROJECT_GUIDE: why a cookie)."""
 
 import ipaddress
+import logging
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import or_, select
@@ -13,6 +14,7 @@ from app.schemas import LoginIn, RegisterIn, UserOut
 from app.security import COOKIE_NAME, auth_limiter, check_login, create_token, hash_password, ip_limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+log = logging.getLogger(__name__)
 
 
 def _too_many(wait: float) -> HTTPException:
@@ -42,7 +44,8 @@ def _client_ip(request: Request) -> str:
         try:
             return str(ipaddress.ip_address(sent))
         except ValueError:
-            pass
+            # no IP in the log (personal data); this line in Render's logs means all visitors share one rate limit
+            log.warning("x-vercel-forwarded-for missing or invalid: rate limit keyed on the proxy IP")
     return request.client.host if request.client else "unknown"
 
 
