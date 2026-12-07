@@ -63,16 +63,18 @@ test('a rejected save is shown, and switching duration loads a new test', async 
   expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('seconds=60&run=0'))).toBe(true)
 })
 
-test('a test started before the session loaded says why it was not saved', async () => {
+test('the test waits for the session, so a logged-in user who types at once still gets a run ticket', async () => {
   let resolveMe!: (r: Response) => void
   const me = new Promise<Response>((r) => (resolveMe = r))
-  mockApi({ '/auth/me': () => me, '/progress': {}, '/languages': [], '/languages/git/test?seconds=30&run=0': test30 })
+  const started = vi.fn(() => ({ token: 'run-1' }))
+  mockApi({ '/auth/me': () => me, '/progress': {}, '/languages': [], '/languages/git/test?seconds=30&run=0': test30,
+    'POST /tests/start': started, 'POST /tests/attempts': { id: 1 } })
   renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
-  await screen.findByText(/Start typing to begin/)
-  await act(async () => {})
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] })
-  ;[...'git'].forEach(press) // first key while still a guest: no run ticket
-  await act(async () => resolveMe(new Response(JSON.stringify(ada)))) // now logged in
-  act(() => void vi.advanceTimersByTime(30_500))
-  expect(await screen.findByText('Not saved: the test started before you were logged in')).toBeInTheDocument()
+  expect(await screen.findByText('Loading test…')).toBeInTheDocument()
+  await act(async () => {}) // the test items arrived, the session has not
+  expect(screen.queryByText(/Start typing to begin/)).toBeNull()
+  await act(async () => resolveMe(new Response(JSON.stringify(ada))))
+  await takeTest()
+  expect(await screen.findByText('Saved')).toBeInTheDocument()
+  expect(started).toHaveBeenCalledOnce()
 })

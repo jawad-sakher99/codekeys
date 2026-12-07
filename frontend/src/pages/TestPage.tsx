@@ -24,7 +24,7 @@ export default function TestPage() {
   const [params, setParams] = useSearchParams()
   const lang = params.get('lang') ?? 'git'
   const seconds = params.get('s') === '30' ? 30 : 60
-  const { user } = useSession()
+  const { ready, user } = useSession()
   const { data: languages } = useApi<Language[]>('/languages')
   // `run` is part of the path only to fetch fresh items and a fresh ticket for every new test
   const [run, setRun] = useState(0)
@@ -104,7 +104,8 @@ export default function TestPage() {
       </div>
 
       {error && <p className="text-error">{error}</p>}
-      {!error && !test && <p className="text-muted">Loading test…</p>}
+      {/* wait for the session too: a test started before we know who is logged in would get no run ticket */}
+      {!error && !(test && ready) && <p className="text-muted">Loading test…</p>}
 
       {test && result?.run === run ? (
         <>
@@ -121,7 +122,8 @@ export default function TestPage() {
           <ResultsScreen result={result.value} onRedo={newTest} kind="test" />
         </>
       ) : (
-        test && (
+        test &&
+        ready && (
           <KeyboardRequired>
             <TimedTest key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
           </KeyboardRequired>
