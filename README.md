@@ -5,7 +5,7 @@
 A typing trainer for programmers. You practise typing real **Git & GitHub CLI**, **terminal**, **SQL** and
 **Python** code instead of English sentences, and after every line a one-line card explains what you just typed.
 
-**Live demo:** coming soon (see [docs/DEPLOY.md](docs/DEPLOY.md))
+**Live demo:** https://codekeys-teal.vercel.app (the API sleeps when idle: the first visit can take about a minute)
 
 The API is on Render's free plan, so the first request after a quiet period can take up to about a minute.
 
