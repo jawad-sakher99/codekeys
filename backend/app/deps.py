@@ -25,3 +25,13 @@ def current_user(user: Annotated[User | None, Depends(optional_user)]) -> User:
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def admin_user(user: Annotated[User | None, Depends(optional_user)]) -> User:
+    # 403 for guests too (not 401): an admin page is not something logging in would open
+    if user is None or not user.is_admin:
+        raise HTTPException(403, "Admins only")
+    return user
+
+
+AdminUser = Annotated[User, Depends(admin_user)]

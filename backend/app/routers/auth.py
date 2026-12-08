@@ -60,7 +60,7 @@ def _start_session(response: Response, user: User) -> UserOut:
         samesite="lax",  # not sent on cross-site POSTs: first line of defense against CSRF
         path="/",
     )
-    return UserOut(id=user.id, username=user.username, email=user.email)
+    return UserOut(id=user.id, username=user.username, email=user.email, is_admin=user.is_admin)
 
 
 @router.post("/register", status_code=201)
@@ -105,4 +105,4 @@ def logout(response: Response) -> None:
 
 @router.get("/me")
 def me(user: CurrentUser) -> UserOut:
-    return UserOut(id=user.id, username=user.username, email=user.email)
+    return UserOut(id=user.id, username=user.username, email=user.email, is_admin=user.is_admin)

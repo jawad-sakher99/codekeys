@@ -48,6 +48,8 @@ export interface User {
   id: number
   username: string
   email: string
+  /** shows admin buttons only; the API checks the role again on every admin call */
+  is_admin: boolean
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

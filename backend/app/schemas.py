@@ -69,6 +69,8 @@ class UserOut(BaseModel):
     id: int
     username: str
     email: str
+    # only tells the frontend which buttons to show; every admin endpoint checks it again on the server
+    is_admin: bool = False
 
 
 MAX_WPM = 250
