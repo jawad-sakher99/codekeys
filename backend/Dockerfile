@@ -3,7 +3,7 @@
 # Docker Compose runs only the API here and serves the frontend with nginx (frontend/Dockerfile).
 
 # stage 1: the frontend; the browser calls /api on its own origin
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci

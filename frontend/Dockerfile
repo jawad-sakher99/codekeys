@@ -1,6 +1,6 @@
 # CodeKeys web: build the React app, then serve it with nginx, which also proxies /api to the API
 # (same origin for the browser, so the httpOnly login cookie stays first-party).
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
