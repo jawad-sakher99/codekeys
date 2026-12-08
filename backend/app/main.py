@@ -1,5 +1,6 @@
 # CodeKeys API: FastAPI app, middleware and routers (deployed on Render, behind Vercel).
 import hmac
+import logging
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -47,6 +48,30 @@ async def require_origin_secret(request: Request, call_next):
         sent = request.headers.get("x-origin-secret", "")
         if not hmac.compare_digest(sent.encode(), secret.encode()):  # constant time: no guessing byte by byte
             return JSONResponse({"detail": "Not found"}, status_code=404)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def ip_header_probe(request: Request, call_next):
+    """TEMPORARY (removed after one check): which client-IP headers Render's proxy sends, as labels, never IPs.
+    A planted 1.2.3.4 shows as "spoof", every other address as a letter (same address = same letter)."""
+    if request.url.path == "/health" and "ipcheck" in request.query_params:
+        labels: dict[str, str] = {"1.2.3.4": "spoof"}
+
+        def label(ip: str) -> str:
+            return labels.setdefault(ip.strip(), "abcdefgh"[len(labels) - 1])
+
+        names = (
+            "x-forwarded-for",
+            "x-real-ip",
+            "true-client-ip",
+            "cf-connecting-ip",
+            "forwarded",
+            "x-vercel-forwarded-for",
+        )
+        shape = {n: [label(v) for v in request.headers[n].split(",")] for n in names if n in request.headers}
+        shape["peer"] = [label(request.client.host if request.client else "none")]
+        logging.getLogger("ipcheck").warning("ipcheck %s", shape)
     return await call_next(request)
 
 
