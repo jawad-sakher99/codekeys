@@ -154,6 +154,21 @@ def test_register_is_rate_limited_per_ip(client: TestClient):
     )
 
 
+def test_register_honeypot_looks_like_success_but_creates_nothing(client: TestClient, db: Session):
+    response = client.post("/auth/register", json={**ADA, "hp_field": "http://spam.example"})
+    assert response.status_code == 201
+    assert response.json()["username"] == "ada"
+    assert COOKIE_NAME not in response.cookies  # not logged in
+    assert db.scalar(select(User)) is None
+    assert client.get("/auth/me").status_code == 401
+
+
+def test_honeypot_sign_ups_still_count_for_the_rate_limit(client: TestClient):
+    for i in range(10):
+        client.post("/auth/register", json={**ADA, "username": f"bot{i}", "email": f"b{i}@x.io", "hp_field": "x"})
+    assert client.post("/auth/register", json=ADA).status_code == 429
+
+
 def test_rate_limiter_window_slides():
     limiter = RateLimiter(limit=2, window=10)
     assert limiter.hit("k", now=0) is None

@@ -75,6 +75,9 @@ def _start_session(response: Response, user: User) -> UserOut:
 @router.post("/register", status_code=201)
 def register(body: RegisterIn, request: Request, response: Response, db: DB) -> UserOut:
     _limit(f"register:ip:{_client_ip(request)}")
+    if body.hp_field:
+        # a bot filled the hidden field: answer like a success so it does not learn, but save nothing and log no one in
+        return UserOut(id=0, username=body.username, email=body.email, is_admin=False)
     if db.scalar(select(User.id).where(User.username == body.username)):
         raise HTTPException(409, "Username is taken")
     if db.scalar(select(User.id).where(User.email == body.email)):
