@@ -18,6 +18,9 @@ def optional_user(request: Request, db: DB) -> User | None:
     return db.get(User, user_id) if user_id is not None else None
 
 
+OptionalUser = Annotated[User | None, Depends(optional_user)]
+
+
 def current_user(user: Annotated[User | None, Depends(optional_user)]) -> User:
     if user is None:
         raise HTTPException(401, "Not logged in")

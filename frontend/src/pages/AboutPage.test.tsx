@@ -37,3 +37,29 @@ test('the admin edits the bio', async () => {
   expect(await screen.findByText('new bio')).toBeInTheDocument()
   expect(put).toHaveBeenCalledWith({ bio: 'new bio' })
 })
+
+test('a guest sends feedback, including the hidden honeypot field', async () => {
+  const post = vi.fn(() => undefined)
+  mockApi({ '/about': { bio: '' }, 'POST /feedback': post })
+  renderPage(<AboutPage />, '/about')
+  expect(screen.getByText('Only the site owner sees this. Add it if you want a reply.')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'nice app' } })
+  expect(screen.getByText('8 / 2000')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Phone number (optional)'), { target: { value: '+962 79 123 4567' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('Thanks!')
+  expect(post).toHaveBeenCalledWith({ message: 'nice app', phone: '+962 79 123 4567', website: '' })
+  expect(screen.getByLabelText('Message')).toHaveValue('')
+})
+
+test('shows the server validation message', async () => {
+  mockApi({
+    '/about': { bio: '' },
+    'POST /feedback': () =>
+      new Response(JSON.stringify({ detail: [{ msg: 'Value error, Enter a phone number with 7 to 15 digits' }] }), { status: 422 }),
+  })
+  renderPage(<AboutPage />, '/about')
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'hi' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/^Enter a phone number with 7 to 15 digits$/)
+})

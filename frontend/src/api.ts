@@ -56,7 +56,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, init)
   if (!res.ok) {
     const detail = await res.json().then((b) => b.detail, () => null)
-    throw new ApiError(typeof detail === 'string' ? detail : `Request failed (${res.status})`, res.status)
+    // validation errors (422) come as a list: show the first message, without pydantic's "Value error, " prefix
+    const first = Array.isArray(detail) ? String(detail[0]?.msg ?? '').replace(/^Value error, /, '') : ''
+    const message = typeof detail === 'string' ? detail : first || `Request failed (${res.status})`
+    throw new ApiError(message, res.status)
   }
   return res.status === 204 ? (undefined as T) : res.json()
 }

@@ -61,12 +61,79 @@ function Bio() {
   )
 }
 
+const MAX_MESSAGE = 2000
+
+function FeedbackForm() {
+  const [length, setLength] = useState(0)
+  const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle')
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const data = new FormData(form)
+    setState('busy')
+    setError(null)
+    try {
+      await sendJson('POST', '/feedback', {
+        message: data.get('message'),
+        phone: data.get('phone') || null,
+        website: data.get('website'),
+      })
+      form.reset()
+      setLength(0)
+      setState('sent')
+    } catch (err) {
+      setError(errorText(err))
+      setState('idle')
+    }
+  }
+
+  return (
+    <section aria-labelledby="feedback-title" className="mt-12 border-t border-border pt-8">
+      <h2 id="feedback-title" className="text-xl font-semibold">Feedback</h2>
+      <p className="mt-2 text-sm text-muted">Found a bug or have an idea? Tell me.</p>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <label className="block text-sm">
+          Message
+          <textarea name="message" dir="auto" required maxLength={MAX_MESSAGE} rows={6} className={field}
+            aria-describedby="message-count" onChange={(e) => setLength(e.target.value.length)} />
+        </label>
+        <p id="message-count" className="-mt-3 text-right text-xs text-muted">
+          {length} / {MAX_MESSAGE}
+        </p>
+        <label className="block text-sm">
+          Phone number (optional)
+          <input name="phone" type="tel" autoComplete="tel" maxLength={32}
+            aria-describedby="phone-hint" className={field} />
+        </label>
+        <p id="phone-hint" className="-mt-3 text-xs text-muted">
+          Only the site owner sees this. Add it if you want a reply.
+        </p>
+        {/* honeypot: hidden from people and screen readers, so only bots fill it */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Website
+            <input name="website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+        {error && <p role="alert" className="text-sm text-error">{error}</p>}
+        {state === 'sent' && <p role="status" className="text-sm text-accent">Thanks! Your message was sent.</p>}
+        <button type="submit" disabled={state === 'busy'} className={button}>
+          Send
+        </button>
+      </form>
+    </section>
+  )
+}
+
 export default function AboutPage() {
   return (
     <section className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-semibold">About</h1>
       <p className="mt-2 text-muted">Made by Jawad Sakher Bani Amer</p>
       <Bio />
+      <FeedbackForm />
     </section>
   )
 }

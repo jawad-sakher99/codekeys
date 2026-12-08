@@ -1,5 +1,6 @@
 """API response shapes. Kept separate from the ORM models so the API never leaks columns by accident."""
 
+import re
 from datetime import datetime
 from typing import Annotated
 
@@ -174,3 +175,22 @@ class BioIn(BaseModel):
 
 class BioOut(BaseModel):
     bio: str
+
+
+def _phone(value: str | None) -> str | None:
+    # spaces, dashes, dots and brackets are fine; 7-15 digits (the E.164 maximum), optional leading +.
+    # The error never repeats the number (error messages may end up in logs or screenshots).
+    value = (value or "").strip()
+    if not value:
+        return None
+    digits = sum(ch.isdigit() for ch in value)
+    if not re.fullmatch(r"\+?[0-9 ().-]+", value) or not 7 <= digits <= 15:
+        raise ValueError("Enter a phone number with 7 to 15 digits, for example +962 7 9123 4567")
+    return value
+
+
+class FeedbackIn(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    phone: Annotated[str | None, Field(default=None, max_length=32), AfterValidator(_phone)]
+    # honeypot: hidden from people, so only bots fill it (see routers/feedback.py)
+    website: Annotated[str, Field(default="", max_length=200)]
