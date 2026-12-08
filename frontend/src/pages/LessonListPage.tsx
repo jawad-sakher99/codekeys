@@ -12,7 +12,7 @@ export default function LessonListPage() {
   const { data: lessons, error } = useApi<LessonSummary[]>(`/languages/${slug}/lessons`)
   const { data: languages } = useApi<Language[]>('/languages')
   const name = languages?.find((l) => l.slug === slug)?.name ?? slug
-  const { progress, ready } = useSession()
+  const { progress, ready, user } = useSession()
   const [chosenLevel, setChosenLevel] = useState<number | null>(null)
 
   if (error)
@@ -25,7 +25,7 @@ export default function LessonListPage() {
 
   const rows = lessons.map((lesson, i) => ({
     lesson,
-    unlocked: isUnlocked(progress, i === 0 ? null : lessons[i - 1].key),
+    unlocked: isUnlocked(progress, i === 0 ? null : lessons[i - 1].key, user?.is_admin),
     stars: progress[lesson.key]?.stars ?? 0,
   }))
   const passed = rows.filter((r) => isPassed(progress, r.lesson.key)).length

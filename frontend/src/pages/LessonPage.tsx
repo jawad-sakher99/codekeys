@@ -32,7 +32,7 @@ export default function LessonPage() {
   )
 
   // checked once a result exists too, so saving the last result never flips the page to "locked"
-  if (result?.lessonId !== id && !isUnlocked(progress, lesson.previous_lesson_key)) {
+  if (result?.lessonId !== id && !isUnlocked(progress, lesson.previous_lesson_key, user?.is_admin)) {
     return (
       <section>
         {back}

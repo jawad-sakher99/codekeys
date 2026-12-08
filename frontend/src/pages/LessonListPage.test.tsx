@@ -62,3 +62,16 @@ test('unknown language shows the API error', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Not found. Go home')
   expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/')
 })
+
+test('an admin sees every lesson open', async () => {
+  mockApi({
+    '/languages/git/lessons': lessons,
+    '/languages': [{ slug: 'git', name: 'Git & GitHub CLI', lesson_count: 4 }],
+    '/auth/me': { id: 1, username: 'boss', email: 'b@example.com', is_admin: true },
+    '/progress': {},
+  })
+  renderList()
+  expect(await screen.findByRole('link', { name: 'Start Long options' })).toHaveAttribute('href', '/lesson/3')
+  expect(screen.getByRole('link', { name: 'Start Refs' })).toBeInTheDocument()
+  expect(screen.queryByText(/Locked/)).not.toBeInTheDocument()
+})

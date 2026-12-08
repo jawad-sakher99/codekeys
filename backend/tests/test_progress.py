@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Attempt, Lesson
 from app.routers.progress import stars_for, typed_char_range
+from app.scripts.make_admin import make_admin
 from app.seed.schema import LanguageIn
 from app.seed.seed import seed
 
@@ -89,6 +90,12 @@ def test_a_locked_lesson_cannot_be_saved_until_the_previous_one_passes(client: T
     assert client.post("/attempts", json=run(lessons["git-2"])).status_code == 403
     client.post("/attempts", json=run(lessons["git-1"]))
     assert client.post("/attempts", json=run(lessons["git-2"])).status_code == 201
+
+
+def test_an_admin_can_save_any_lesson(client: TestClient, db: Session, lessons, user):
+    assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 403
+    make_admin(db, "ada")
+    assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 201  # two lessons ahead, nothing passed
 
 
 @pytest.mark.parametrize(

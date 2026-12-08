@@ -52,6 +52,8 @@ def user_progress(db: Session, user: User) -> dict[str, ProgressOut]:
 
 
 def _is_unlocked(db: Session, user: User, lesson: Lesson) -> bool:
+    if user.is_admin:  # the site owner can open any lesson to check its content
+        return True
     previous = db.scalar(
         select(Lesson.id)
         .where(Lesson.language_id == lesson.language_id, Lesson.position < lesson.position)

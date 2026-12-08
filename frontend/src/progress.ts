@@ -52,6 +52,6 @@ export function clearProgress() {
 /** A lesson is passed with at least 1 star (>= 90% accuracy). */
 export const isPassed = (progress: Progress, key: string) => (progress[key]?.stars ?? 0) >= 1
 
-/** The first lesson is always open; every other one opens when the lesson before it is passed. */
-export const isUnlocked = (progress: Progress, previousKey: string | null) =>
-  previousKey === null || isPassed(progress, previousKey)
+/** The first lesson is always open; every other one opens when the lesson before it is passed. Admins open all. */
+export const isUnlocked = (progress: Progress, previousKey: string | null, admin = false) =>
+  admin || previousKey === null || isPassed(progress, previousKey)

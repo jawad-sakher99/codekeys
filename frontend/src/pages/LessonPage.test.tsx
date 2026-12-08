@@ -60,6 +60,17 @@ test('a locked lesson cannot be opened by URL', async () => {
   expect(await screen.findByText('Refs is locked')).toBeInTheDocument()
 })
 
+test('an admin opens a locked lesson by URL', async () => {
+  mockApi({
+    '/lessons/2': lesson({ id: 2, key: 'git-b', title: 'Refs', previous_lesson_key: 'git-a', next_lesson_id: null }),
+    '/auth/me': { id: 1, username: 'boss', email: 'b@example.com', is_admin: true },
+    '/progress': {},
+  })
+  renderAt('/lesson/2')
+  expect(await screen.findByText('Refs')).toBeInTheDocument()
+  expect(screen.queryByText('Refs is locked')).not.toBeInTheDocument()
+})
+
 test('unknown lesson shows the API error', async () => {
   renderAt('/lesson/99')
   expect(await screen.findByRole('alert')).toHaveTextContent('Not found. Go home')
