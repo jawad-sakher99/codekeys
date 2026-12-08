@@ -15,6 +15,7 @@ const NAV: [string, string][] = [
   ['/test', 'Test'],
   ['/leaderboard', 'Leaderboard'],
   ['/progress', 'Progress'],
+  ['/about', 'About'],
 ]
 
 export default function App() {
@@ -63,11 +64,8 @@ export default function App() {
         </Routes>
       </main>
       <footer className="border-t border-border">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-12 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 h-12 flex items-center">
           <ApiStatus />
-          <Link to="/about" className="text-sm text-muted hover:text-text">
-            About
-          </Link>
         </div>
       </footer>
     </div>

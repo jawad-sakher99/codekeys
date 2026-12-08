@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import SessionProvider from './components/SessionProvider'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -39,4 +39,11 @@ test('unknown pages show a not-found message', async () => {
   mockApi({})
   renderAt('/nope')
   expect(await screen.findByText(/Page not found/)).toBeInTheDocument()
+})
+
+test('About is in the main navigation for guests', async () => {
+  mockApi({})
+  renderAt('/nope')
+  const nav = screen.getByRole('navigation', { name: 'Main' })
+  expect(within(nav).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about')
 })
