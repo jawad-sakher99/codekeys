@@ -54,15 +54,6 @@ export default function LessonPage() {
             Not saved: {result.saveError}
           </p>
         )}
-        {!user && (
-          <p className="mb-6 text-center text-sm text-muted">
-            Saved in this browser.{' '}
-            <Link to="/register" className="text-info underline underline-offset-2 hover:text-text">
-              Sign up
-            </Link>{' '}
-            to keep your progress and join the leaderboard.
-          </p>
-        )}
         <ResultsScreen
           result={result.value}
           onRedo={() => {

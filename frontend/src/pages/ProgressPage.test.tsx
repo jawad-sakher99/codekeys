@@ -10,13 +10,6 @@ const sql = { slug: 'sql', name: 'SQL', lesson_count: 16, lessons_passed: 0, bes
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('guests are asked to sign up', async () => {
-  mockApi({})
-  renderPage(<ProgressPage />, '/progress')
-  expect(await screen.findByRole('link', { name: 'Sign up' })).toBeInTheDocument()
-  expect(screen.queryByText(/best wpm/)).not.toBeInTheDocument()
-})
-
 test('shows best WPM per language, the accuracy chart and the most-missed keys', async () => {
   const history = [
     { created_at: '2026-12-01T10:00:00Z', language: 'git', mode: 'lesson', wpm: 40, accuracy: 92 },

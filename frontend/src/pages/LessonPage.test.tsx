@@ -1,6 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { loadProgress } from '../progress'
 import { mockApi } from '../test/mockApi'
 import { renderPage } from '../test/render'
 import LessonPage from './LessonPage'
@@ -22,7 +21,6 @@ const lesson = (over: object) => ({
 })
 
 beforeEach(() => {
-  localStorage.clear()
   mockApi({
     '/lessons/1': lesson({}),
     '/lessons/2': lesson({ id: 2, key: 'git-b', title: 'Refs', previous_lesson_key: 'git-a', next_lesson_id: null }),
@@ -37,6 +35,12 @@ const renderAt = (path: string) =>
   renderPage(<LessonPage />, path, '/lesson/:id')
 
 test('type a whole lesson, see results, progress is saved, next lesson opens', async () => {
+  const saved = vi.fn(() => ({ id: 9, stars: 3, progress: { 'git-a': { stars: 3, bestWpm: 50, bestAccuracy: 100 } } }))
+  mockApi({
+    '/auth/me': { id: 1, username: 'ada', email: 'ada@example.com', is_admin: false }, '/progress': {}, 'POST /attempts': saved,
+    '/lessons/1': lesson({}),
+    '/lessons/2': lesson({ id: 2, key: 'git-b', title: 'Refs', previous_lesson_key: 'git-a', next_lesson_id: null }),
+  })
   renderAt('/lesson/1')
   expect(await screen.findByText('Short flags')).toBeInTheDocument()
   await act(async () => {}) // let the keyboard listener attach before typing
@@ -48,7 +52,7 @@ test('type a whole lesson, see results, progress is saved, next lesson opens', a
   press('Enter')
 
   expect(screen.getByText('Lesson passed')).toBeInTheDocument()
-  expect(loadProgress()['git-a']).toMatchObject({ stars: 3, bestAccuracy: 100 })
+  expect(saved).toHaveBeenCalledWith(expect.objectContaining({ lesson_id: 1, accuracy: 100 }))
 
   fireEvent.click(screen.getByRole('button', { name: 'Next lesson' }))
   expect(await screen.findByText('Refs')).toBeInTheDocument()

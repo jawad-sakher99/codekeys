@@ -1,7 +1,6 @@
 /**
- * Who is logged in, and their lesson progress, for the whole app.
- * Guests: progress lives in localStorage. Logged in: progress comes from the API, and on login or
- * register the guest progress is copied to the account (best result per lesson) and then cleared.
+ * Who is logged in, and their lesson progress (from the API), for the whole app.
+ * Every page except login, register and About needs a login (see RequireAuth).
  */
 import { createContext, useContext } from 'react'
 import type { User } from './api'
@@ -14,9 +13,10 @@ export interface Session {
   user: User | null
   progress: Progress
   login: (login: string, password: string) => Promise<void>
-  register: (username: string, email: string, password: string) => Promise<void>
+  /** hpField: the hidden honeypot input, empty for people */
+  register: (username: string, email: string, password: string, hpField?: string) => Promise<void>
   logout: () => Promise<void>
-  /** Remember a finished lesson. Throws if a logged-in save fails (the guest copy cannot fail). */
+  /** Save a finished lesson on the server. Throws if the save fails. */
   saveResult: (lesson: { id: number; key: string }, result: Result) => Promise<void>
 }
 

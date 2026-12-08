@@ -93,12 +93,7 @@ export default function LeaderboardPage() {
           </tbody>
         </table>
       )}
-      {board && !user && (
-        <p className="mt-6 text-sm text-muted">
-          <Link to="/register" className="text-info underline underline-offset-2 hover:text-text">Sign up</Link> and take a 60s test to get on the board.
-        </p>
-      )}
-      {board && user && !board.you && board.entries.length > 0 && (
+      {board && !board.you && board.entries.length > 0 && (
         <p className="mt-6 text-sm text-muted">
           You are not ranked here yet. <Link to={`/test?lang=${lang}&s=60`} className="text-info underline underline-offset-2 hover:text-text">Take a 60s test</Link>.
         </p>

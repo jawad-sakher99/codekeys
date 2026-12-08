@@ -1,5 +1,6 @@
 import { Link, NavLink, Route, Routes } from 'react-router'
 import ApiStatus from './components/ApiStatus'
+import RequireAuth from './components/RequireAuth'
 import UserMenu from './components/UserMenu'
 import AboutPage from './pages/AboutPage'
 import AdminFeedbackPage from './pages/AdminFeedbackPage'
@@ -11,6 +12,7 @@ import TestPage from './pages/TestPage'
 import HomePage from './pages/HomePage'
 import LessonListPage from './pages/LessonListPage'
 import LessonPage from './pages/LessonPage'
+import { useSession } from './session'
 
 const NAV: [string, string][] = [
   ['/test', 'Test'],
@@ -20,6 +22,9 @@ const NAV: [string, string][] = [
 ]
 
 export default function App() {
+  const { user } = useSession()
+  // guests can only reach About (and log in): the rest would send them to the login page
+  const nav = user ? NAV : NAV.filter(([to]) => to === '/about')
   return (
     <div className="min-h-screen flex flex-col">
       {/* first Tab stop: jump past the header straight to the page */}
@@ -33,7 +38,7 @@ export default function App() {
             <span className="text-accent">&gt;_</span> CodeKeys
           </Link>
           <nav aria-label="Main" className="order-last sm:order-none w-full sm:w-auto flex items-center gap-5 text-sm">
-            {NAV.map(([to, label]) => (
+            {nav.map(([to, label]) => (
               <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-accent' : 'text-muted hover:text-text')}>
                 {label}
               </NavLink>
@@ -44,15 +49,18 @@ export default function App() {
       </header>
       <main id="main" tabIndex={-1} className="focus-visible:outline-none flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 sm:py-12">
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/learn/:slug" element={<LessonListPage />} />
-          <Route path="/lesson/:id" element={<LessonPage />} />
-          <Route path="/test" element={<TestPage />} />
-          <Route path="/progress" element={<ProgressPage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
+          {/* members only; public: About, login, register (and the not-found page) */}
+          <Route element={<RequireAuth />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/learn/:slug" element={<LessonListPage />} />
+            <Route path="/lesson/:id" element={<LessonPage />} />
+            <Route path="/test" element={<TestPage />} />
+            <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+          </Route>
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
-          <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route

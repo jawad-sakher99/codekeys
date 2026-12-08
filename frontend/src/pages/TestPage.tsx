@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import { errorText, postJson, useApi, type Language } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
 import KeyboardRequired from '../components/KeyboardRequired'
@@ -56,8 +56,7 @@ export default function TestPage() {
 
   async function finish(value: Result) {
     const thisRun = run
-    setResult({ run: thisRun, value, status: user ? 'Saving…' : '' })
-    if (!user) return
+    setResult({ run: thisRun, value, status: 'Saving…' })
     if (!runTicket.current) {
       setResult((r) => (r?.run === thisRun ? { ...r, status: 'Not saved: the test started before you were logged in' } : r))
       return
@@ -110,14 +109,7 @@ export default function TestPage() {
       {test && result?.run === run ? (
         <>
           <p role="status" className={`max-w-3xl mx-auto mb-6 text-sm ${result.status.startsWith('Not') ? 'text-error' : 'text-muted'}`}>
-            {user ? (
-              result.status
-            ) : (
-              <>
-                <Link to="/register" className="text-info underline underline-offset-2 hover:text-text">Sign up</Link> to save your tests and
-                appear on the leaderboard.
-              </>
-            )}
+            {result.status}
           </p>
           <ResultsScreen result={result.value} onRedo={newTest} kind="test" />
         </>

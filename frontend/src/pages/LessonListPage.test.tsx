@@ -12,7 +12,6 @@ const lessons = [
 ]
 
 beforeEach(() => {
-  localStorage.clear()
   mockApi({
     '/languages/git/lessons': lessons,
     '/languages': [{ slug: 'git', name: 'Git & GitHub CLI', lesson_count: 4 }],
@@ -23,7 +22,7 @@ afterEach(() => vi.unstubAllGlobals())
 const renderList = () =>
   renderPage(<LessonListPage />, '/learn/git', '/learn/:slug')
 
-test('only the first lesson is open for a new guest', async () => {
+test('only the first lesson is open for a new user', async () => {
   renderList()
   expect(await screen.findByRole('link', { name: 'Start Short flags' })).toHaveAttribute('href', '/lesson/1')
   expect(screen.getByLabelText('Refs is locked')).toBeInTheDocument()
@@ -32,13 +31,15 @@ test('only the first lesson is open for a new guest', async () => {
 })
 
 test('passing a lesson opens the next one; a failed run does not', async () => {
-  localStorage.setItem(
-    'codekeys.progress.v1',
-    JSON.stringify({
+  mockApi({
+    '/languages/git/lessons': lessons,
+    '/languages': [{ slug: 'git', name: 'Git & GitHub CLI', lesson_count: 4 }],
+    '/auth/me': { id: 1, username: 'ada', email: 'ada@example.com', is_admin: false },
+    '/progress': {
       'git-a': { stars: 3, bestWpm: 40, bestAccuracy: 99 },
       'git-b': { stars: 0, bestWpm: 40, bestAccuracy: 80 },
-    }),
-  )
+    },
+  })
   renderList()
   const first = (await screen.findByText('Short flags')).closest('li')!
   expect(within(first).getByLabelText('3 of 3 stars')).toBeInTheDocument()

@@ -22,12 +22,13 @@ The site is on Render's free plan, so the first visit after a quiet period can t
   free, Tab fills indentation, and errors stay until you fix them with Backspace.
 - **Timed test mode**: 30 s or 60 s of random lines from one language. The clock never pauses and the server
   times the test.
-- **Accounts and progress**: a guest's progress is kept in the browser and moved to the account on sign-up.
-  The progress page shows best WPM per language, an accuracy-over-time chart and your 10 most-missed keys.
+- **Members only**: lessons, tests, progress and the leaderboard need an account. The login and sign-up pages say
+  what CodeKeys is (with a preview and the author's bio), and a visitor opening a page is sent back to it after logging in.
+- **Progress**: best WPM per language, an accuracy-over-time chart and your 10 most-missed keys.
 - **Leaderboard** per language: the best 60 s test per person at 90%+ accuracy. Only results the server has
   checked are ranked.
-- **About page and feedback**: the author's bio (editable in place by the admin) and a feedback form for guests
-  and users, with an optional phone number for a reply. The admin has an inbox with an unread badge.
+- **About page and feedback**: the author's bio (editable in place by the admin) and a feedback form, public like
+  the login page, with an optional phone number for a reply. The admin has an inbox with an unread badge.
 - **Admin tools**: a read-only user list (sign-up date, attempts, last activity; 50 per page), and every lesson
   unlocked for the admin so the content can be checked (enforced on the server too).
 - **Accessible**: no keyboard trap, skip link, WCAG AA contrast, and axe-core reports no violations on any page.
@@ -101,7 +102,11 @@ sequenceDiagram
 
 - **Passwords**: bcrypt hashes only. Logins are rate-limited per IP and per account (only failed attempts count,
   so nobody can lock someone else out). A failed login never says whether the username or the password was
-  wrong. Sign-up does say when a username is taken, which every sign-up form must; it is rate-limited per IP.
+  wrong. Sign-up does say when a username is taken, which every sign-up form must; it is rate-limited per IP and has
+  the same hidden honeypot field as the feedback form.
+- **Login required on the server**: every route except login/register/me/logout, `/health`, the About bio and
+  sending feedback answers 401 without a login (a router-level dependency). A test reads every route from the
+  OpenAPI schema and checks it as a guest, so a new route cannot be public by accident.
 - **Session**: a JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). Page scripts cannot
   read it, so an XSS bug cannot steal the session.
 - **CSRF**: every state-changing request must carry the `X-Requested-With: codekeys` header. A form on another
@@ -110,8 +115,8 @@ sequenceDiagram
   Test results need a one-time run ticket bound to the user, and the server measures the time itself.
   Every token type carries a `typ` claim, so a test ticket can never be used as a login cookie.
 - **Admin role**: granted only by a command-line script (`python -m app.scripts.make_admin <username>`), never
-  through the API. Every admin route checks the role on the server (a router-level dependency) and answers 403
-  to guests and normal users. Feedback is send-only for everyone else: no endpoint lets a non-admin read it.
+  through the API. Every admin route checks the role on the server (a router-level dependency) and answers 401
+  to guests and 403 to normal users. Feedback is send-only for everyone else: no endpoint lets a non-admin read it.
   Admin answers are sent with `Cache-Control: no-store`, and the user list selects named columns only, so no
   email or password hash can reach it.
 - **Feedback form**: rate-limited per IP and site-wide, a hidden honeypot field drops bot posts, messages and phone
@@ -184,7 +189,7 @@ backend/
   tests/               pytest, against a real PostgreSQL test database
 frontend/
   src/engine/          typing engine + metrics (pure TypeScript)
-  src/components/      typing screen, timed test, results, chart
+  src/components/      typing screen, timed test, results, chart, RequireAuth (members-only routes)
   src/pages/           home, lessons, lesson, test, progress, leaderboard, auth, about, admin feedback, admin users
 docs/DEPLOY.md         deploy to Render + Neon (+ the Vercel mirror), step by step
 ```

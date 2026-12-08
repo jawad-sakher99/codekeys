@@ -22,10 +22,13 @@ test('shows the top rows and your own rank below them', async () => {
   expect(within(rows[1]).getByText('bob')).toBeInTheDocument()
 })
 
-test('guests see the board and a sign-up prompt; empty board invites a test', async () => {
-  mockApi({ '/languages': [], '/leaderboard/sql?as=guest': { language: 'sql', entries: [], you: null } })
+test('an empty board invites a test, with no sign-up prompt', async () => {
+  mockApi({
+    '/auth/me': { id: 1, username: 'ada', email: 'ada@example.com', is_admin: false }, '/progress': {}, '/languages': [],
+    '/leaderboard/sql?as=1': { language: 'sql', entries: [], you: null },
+  })
   renderPage(<LeaderboardPage />, '/leaderboard?lang=sql', '/leaderboard')
   expect(await screen.findByText('No ranked tests yet.')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Take a 60s test' })).toHaveAttribute('href', '/test?lang=sql&s=60')
-  expect(screen.getByRole('link', { name: 'Sign up' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument()
 })

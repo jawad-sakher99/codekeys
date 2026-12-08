@@ -7,8 +7,9 @@ const field = 'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 
 const button = 'rounded-md bg-accent px-4 py-2 font-semibold text-bg disabled:opacity-60'
 const secondary = 'rounded-md border border-border px-4 py-2 text-muted hover:text-text'
 
-/** The owner's bio: plain text (React escapes it, so no HTML runs), line breaks kept, direction from the text. */
-function Bio() {
+/** The owner's bio: plain text (React escapes it, so no HTML runs), line breaks kept, direction from the text.
+ * Also shown on the login and register pages: one source (GET /about), so an edit here shows there too. */
+export function Bio() {
   const { user } = useSession()
   const loaded = useApi<{ bio: string }>('/about')
   const [saved, setSaved] = useState<string | null>(null)

@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { mockApi } from '../test/mockApi'
 import { renderPage } from '../test/render'
 import TestPage from './TestPage'
@@ -7,7 +7,6 @@ import TestPage from './TestPage'
 const test30 = { language: 'git', duration_ms: 30_000, items: ['git status', 'git log'], token: 'ticket-1' }
 const ada = { id: 1, username: 'ada', email: 'ada@example.com' }
 
-beforeEach(() => localStorage.clear())
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -37,14 +36,6 @@ test('a logged-in test asks for a run ticket on the first key and saves with it'
   expect(started).toHaveBeenCalledWith({ token: 'ticket-1' })
   expect(saved).toHaveBeenCalledWith(expect.objectContaining({ token: 'run-1', accuracy: 100, errors: 0 }))
   expect(screen.getByRole('button', { name: 'New test' })).toBeInTheDocument()
-})
-
-test('a guest sees the result and an invitation to sign up', async () => {
-  const fetchMock = mockApi({ '/languages': [], '/languages/git/test?seconds=30&run=0': test30 })
-  renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
-  await takeTest()
-  expect(await screen.findByRole('link', { name: 'Sign up' })).toBeInTheDocument()
-  expect(fetchMock.mock.calls.some(([url]) => /tests\/(start|attempts)/.test(String(url)))).toBe(false)
 })
 
 test('a rejected save is shown, and switching duration loads a new test', async () => {
