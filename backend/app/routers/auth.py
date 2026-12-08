@@ -9,7 +9,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
-from app.deps import DB, CurrentUser
+from app.deps import DB, CurrentUser, clear_session
 from app.models import User
 from app.schemas import LoginIn, RegisterIn, UserOut
 from app.security import COOKIE_NAME, auth_limiter, check_login, create_token, hash_password, ip_limiter
@@ -114,8 +114,7 @@ def login(body: LoginIn, request: Request, response: Response, db: DB) -> UserOu
 
 @router.post("/logout", status_code=204)
 def logout(response: Response) -> None:
-    settings = get_settings()
-    response.delete_cookie(COOKIE_NAME, path="/", secure=settings.cookie_secure, httponly=True, samesite="lax")
+    clear_session(response)
 
 
 @router.get("/me")

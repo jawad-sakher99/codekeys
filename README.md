@@ -26,11 +26,12 @@ The site is on Render's free plan, so the first visit after a quiet period can t
   what CodeKeys is (with a preview and the author's bio), and a visitor opening a page is sent back to it after logging in.
 - **Progress**: best WPM per language, an accuracy-over-time chart and your 10 most-missed keys.
 - **Leaderboard** per language: the best 60 s test per person at 90%+ accuracy. Only results the server has
-  checked are ranked.
+  checked are ranked. Admins and blocked accounts never appear in it.
 - **About page and feedback**: the author's bio (editable in place by the admin) and a feedback form, public like
   the login page, with an optional phone number for a reply. The admin has an inbox with an unread badge.
-- **Admin tools**: a read-only user list (sign-up date, attempts, last activity; 50 per page), and every lesson
-  unlocked for the admin so the content can be checked (enforced on the server too).
+- **Admin tools**: a user list (sign-up date, attempts, last activity; 50 per page) where the admin can block,
+  unblock or permanently delete an account (each behind a confirm dialog), and every lesson unlocked for the
+  admin so the content can be checked (enforced on the server too).
 - **Accessible**: no keyboard trap, skip link, WCAG AA contrast, and axe-core reports no violations on any page.
   Phones and tablets without a keyboard see a clear message instead of a typing screen they cannot use.
 
@@ -117,6 +118,11 @@ sequenceDiagram
 - **Admin role**: granted only by a command-line script (`python -m app.scripts.make_admin <username>`), never
   through the API. Every admin route checks the role on the server (a router-level dependency) and answers 401
   to guests and 403 to normal users. Feedback is send-only for everyone else: no endpoint lets a non-admin read it.
+- **Moderation**: a block is checked where every request loads its user, not only at login, so a blocked user
+  is refused (and their cookie removed) on their very next request. Login says "This account is blocked" only
+  after a correct password, so it does not reveal which accounts are blocked. Admins cannot block or delete
+  themselves or another admin. Deleting an account removes its attempts (`ON DELETE CASCADE`) and keeps its
+  feedback, marked "deleted user".
   Admin answers are sent with `Cache-Control: no-store`, and the user list selects named columns only, so no
   email or password hash can reach it.
 - **Feedback form**: rate-limited per IP and site-wide, a hidden honeypot field drops bot posts, messages and phone

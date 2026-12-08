@@ -7,6 +7,7 @@ export interface FeedbackItem {
   message: string
   phone: string | null
   username: string | null
+  from_deleted_user: boolean
   is_read: boolean
   created_at: string
 }
@@ -63,7 +64,7 @@ export default function AdminFeedbackPage() {
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-muted">
               <span>
                 {!item.is_read && <span className="mr-2 font-semibold text-accent">New</span>}
-                <span className="font-mono">{item.username ?? 'guest'}</span>
+                <span className="font-mono">{item.username ?? (item.from_deleted_user ? 'deleted user' : 'guest')}</span>
                 {item.phone && <span className="ml-3 font-mono">{item.phone}</span>}
               </span>
               <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>

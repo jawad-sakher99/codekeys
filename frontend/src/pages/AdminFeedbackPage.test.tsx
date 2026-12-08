@@ -57,3 +57,15 @@ test('a non-admin sees the API refusal', async () => {
   renderPage(<AdminFeedbackPage />, '/admin/feedback')
   expect(await screen.findByRole('alert')).toHaveTextContent('Admins only')
 })
+
+test('feedback from a deleted account says "deleted user", not "guest"', async () => {
+  mockApi({
+    '/admin/feedback': [
+      { id: 3, message: 'bye', phone: null, username: null, from_deleted_user: true, is_read: true, created_at: '2026-12-08T11:00:00Z' },
+    ],
+  })
+  renderPage(<AdminFeedbackPage />, '/admin/feedback')
+  const [item] = await screen.findAllByRole('listitem')
+  expect(within(item).getByText('deleted user')).toBeInTheDocument()
+  expect(within(item).queryByText('guest')).not.toBeInTheDocument()
+})

@@ -40,7 +40,7 @@ function Intro() {
 
 /** Login and register share one form; `mode` picks the fields and the API call. */
 export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
-  const { user, login, register } = useSession()
+  const { user, notice, login, register } = useSession()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
@@ -77,6 +77,9 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <p className="mt-2 text-sm text-muted">
             {isRegister ? 'Free. Your lessons, tests and progress are saved to your account.' : 'Welcome back.'}
           </p>
+          {notice && !error && (
+            <p role="alert" className="mt-4 rounded-md border border-error px-3 py-2 text-sm text-error">{notice}</p>
+          )}
           <form onSubmit={submit} className="mt-6 space-y-4">
             {isRegister ? (
               <>

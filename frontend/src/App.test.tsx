@@ -99,3 +99,25 @@ test('a guest who opens a page directly keeps it in ?next=', async () => {
   renderAt('/progress')
   expect(await screen.findByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register?next=%2Fprogress')
 })
+
+test('a user blocked while logged in is logged out on the next request and told why', async () => {
+  mockApi({
+    '/auth/me': ada,
+    '/progress': {},
+    '/health': { status: 'ok' },
+    '/languages': new Response(JSON.stringify({ detail: 'This account is blocked' }), { status: 401 }),
+  })
+  renderAt('/')
+  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  expect(screen.getByText('This account is blocked')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
+})
+
+test('a blocked account cannot log in and sees the reason', async () => {
+  mockApi({ 'POST /auth/login': new Response(JSON.stringify({ detail: 'This account is blocked' }), { status: 403 }) })
+  renderAt('/login')
+  fireEvent.change(await screen.findByLabelText('Username or email'), { target: { value: 'ada' } })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'correct horse' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('This account is blocked')
+})

@@ -52,6 +52,14 @@ export interface User {
   is_admin: boolean
 }
 
+/**
+ * Fired when the API says there is no valid session (401) for a page request: the account was blocked or
+ * deleted, or the login expired. The session listens and logs out (detail = the API's reason).
+ * The login and register forms are left out: their 401 is a wrong password, shown on the form.
+ */
+export const SESSION_ENDED = 'codekeys:session-ended'
+const FORMS = ['/auth/login', '/auth/register']
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, init)
   if (!res.ok) {
@@ -61,6 +69,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const msg = Array.isArray(detail) ? String(detail[0]?.msg ?? '') : ''
     const first = msg.startsWith('Value error, ') ? msg.slice('Value error, '.length) : ''
     const message = typeof detail === 'string' ? detail : first || `Request failed (${res.status})`
+    if (res.status === 401 && !FORMS.includes(path)) window.dispatchEvent(new CustomEvent(SESSION_ENDED, { detail: message }))
     throw new ApiError(message, res.status)
   }
   return res.status === 204 ? (undefined as T) : res.json()

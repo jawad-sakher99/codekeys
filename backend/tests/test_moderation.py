@@ -64,10 +64,11 @@ def test_a_blocked_user_is_rejected_on_the_next_request_and_cannot_log_in(
     assert client.get("/progress").status_code == 200
     assert boss.post(f"/admin/users/{ada_id(db)}/block").status_code == 204
 
-    # the same browser, still holding its cookie: refused at once, everywhere a login is needed
-    for response in (client.get("/progress"), client.get("/auth/me")):
-        assert response.status_code == 401
-        assert response.json() == {"detail": "This account is blocked"}
+    # the same browser, still holding its cookie: refused at once, and the cookie is removed
+    response = client.get("/progress")
+    assert (response.status_code, response.json()) == (401, {"detail": "This account is blocked"})
+    assert 'codekeys_session=""' in response.headers["set-cookie"] or "Max-Age=0" in response.headers["set-cookie"]
+    assert client.get("/auth/me").json() == {"detail": "Not logged in"}  # the browser dropped the cookie
     response = login(client)
     assert (response.status_code, response.json()) == (403, {"detail": "This account is blocked"})
     assert COOKIE_NAME not in response.cookies

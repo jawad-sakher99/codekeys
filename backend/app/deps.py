@@ -2,14 +2,20 @@
 
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import get_db
 from app.models import User
 from app.security import COOKIE_NAME, user_id_from_token
 
 DB = Annotated[Session, Depends(get_db)]
+
+
+def clear_session(response: Response) -> None:
+    """Remove the login cookie (same attributes as when it was set): logout, and a blocked account's next request."""
+    response.delete_cookie(COOKIE_NAME, path="/", secure=get_settings().cookie_secure, httponly=True, samesite="lax")
 
 
 def _session_user(request: Request, db: DB) -> User | None:
@@ -32,7 +38,10 @@ def current_user(user: Annotated[User | None, Depends(_session_user)]) -> User:
         raise HTTPException(401, "Not logged in")
     # checked here, where every request loads its user, not only at login: a block works on the next request
     if user.is_blocked:
-        raise HTTPException(401, "This account is blocked")
+        # also drop the cookie: the session is over for good, an unblock does not log them back in by itself
+        gone = Response()
+        clear_session(gone)
+        raise HTTPException(401, "This account is blocked", headers={"set-cookie": gone.headers["set-cookie"]})
     return user
 
 

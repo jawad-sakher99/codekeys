@@ -11,6 +11,8 @@ export interface Session {
   /** false until we know whether someone is logged in (avoids flashing "locked" or "Log in") */
   ready: boolean
   user: User | null
+  /** why the last session ended (e.g. "This account is blocked"), shown on the login page; null after a login */
+  notice: string | null
   progress: Progress
   login: (login: string, password: string) => Promise<void>
   /** hpField: the hidden honeypot input, empty for people */
