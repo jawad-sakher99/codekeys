@@ -45,20 +45,35 @@ def test_weak_or_placeholder_jwt_secret_is_refused(secret: str):
 SECRET = "s" * 64
 
 
-def test_with_an_origin_secret_only_requests_from_vercel_get_through(client: TestClient, monkeypatch):
+def test_requests_without_the_origin_secret_are_served(client: TestClient, monkeypatch):
+    # the Render site calls the API directly: the secret only marks requests that came through Vercel
     monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
-    assert client.get("/languages").status_code == 404  # straight to the API, skipping Vercel
-    assert client.get("/languages", headers={"x-origin-secret": "wrong"}).status_code == 404
-    assert client.get("/languages", headers={"x-origin-secret": SECRET}).status_code == 200
-    assert client.get("/health").status_code == 200  # the host's health check needs no secret
+    assert client.get("/languages").status_code == 200
 
 
-def test_client_ip_trusts_vercels_header_only_behind_vercel(monkeypatch):
-    headers = {"x-vercel-forwarded-for": "203.0.113.7", "x-real-ip": "10.9.9.9"}
-    request = SimpleNamespace(headers=headers, client=SimpleNamespace(host="10.0.0.1"))
-    assert _client_ip(request) == "10.0.0.1"  # no origin secret: anyone could have sent the header
+def req(headers: dict[str, str]) -> SimpleNamespace:
+    return SimpleNamespace(headers=headers, client=SimpleNamespace(host="10.0.0.1"))
+
+
+SPOOFED = {"x-vercel-forwarded-for": "203.0.113.7", "cf-connecting-ip": "198.51.100.9", "x-forwarded-for": "1.2.3.4"}
+
+
+def test_local_dev_uses_the_direct_peer():
+    assert _client_ip(req(SPOOFED)) == "10.0.0.1"
+
+
+def test_vercels_header_is_trusted_only_with_the_origin_secret(monkeypatch):
     monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
-    assert _client_ip(request) == "203.0.113.7"
+    monkeypatch.setattr(get_settings(), "render", True)
+    assert _client_ip(req({**SPOOFED, "x-origin-secret": SECRET})) == "203.0.113.7"
+    # without (or with a wrong) secret, x-vercel-forwarded-for may be the visitor's own invention
+    assert _client_ip(req({**SPOOFED, "x-origin-secret": "wrong"})) == "198.51.100.9"
+    assert _client_ip(req(SPOOFED)) == "198.51.100.9"
+
+
+def test_on_render_the_edge_header_wins_over_x_forwarded_for(monkeypatch):
+    monkeypatch.setattr(get_settings(), "render", True)
+    assert _client_ip(req(SPOOFED)) == "198.51.100.9"
 
 
 @pytest.mark.parametrize("url", ["postgresql://u:p@db.neon.tech/app?sslmode=require", "postgres://u:p@h/app"])
@@ -79,19 +94,18 @@ def test_production_refuses_to_start_without_an_origin_secret():
     assert Settings(jwt_secret="k" * 40, cookie_secure=True, origin_secret="s" * 64).origin_secret
 
 
+@pytest.mark.parametrize("header", ["x-vercel-forwarded-for", "cf-connecting-ip"])
 @pytest.mark.parametrize("sent", ["203.0.113.7, 198.51.100.1", "not-an-ip", ""])
-def test_a_list_or_garbage_in_vercels_ip_header_is_not_trusted(monkeypatch, caplog, sent: str):
+def test_a_list_or_garbage_in_the_edge_header_is_not_trusted(monkeypatch, caplog, header: str, sent: str):
     monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
-    request = SimpleNamespace(headers={"x-vercel-forwarded-for": sent}, client=SimpleNamespace(host="10.0.0.1"))
-    assert _client_ip(request) == "10.0.0.1"
-    assert "x-vercel-forwarded-for missing or invalid" in caplog.text
+    monkeypatch.setattr(get_settings(), "render", True)
+    headers = {header: sent} | ({"x-origin-secret": SECRET} if header == "x-vercel-forwarded-for" else {})
+    assert _client_ip(req(headers)) == "10.0.0.1"
+    assert f"{header} missing or invalid" in caplog.text
     assert "10.0.0.1" not in caplog.text and (not sent or sent not in caplog.text)
 
 
-def test_a_valid_vercel_ip_header_logs_nothing(monkeypatch, caplog):
-    monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
-    request = SimpleNamespace(
-        headers={"x-vercel-forwarded-for": "203.0.113.7"}, client=SimpleNamespace(host="10.0.0.1")
-    )
-    assert _client_ip(request) == "203.0.113.7"
+def test_a_valid_edge_header_logs_nothing(monkeypatch, caplog):
+    monkeypatch.setattr(get_settings(), "render", True)
+    assert _client_ip(req({"cf-connecting-ip": "2001:db8::1"})) == "2001:db8::1"
     assert caplog.text == ""

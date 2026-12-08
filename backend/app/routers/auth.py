@@ -1,5 +1,6 @@
 """Register, login, logout. The session is a JWT in an httpOnly cookie (see PROJECT_GUIDE: why a cookie)."""
 
+import hmac
 import ipaddress
 import logging
 
@@ -31,22 +32,30 @@ def _limit(key: str, limiter=auth_limiter) -> None:
 
 
 def _client_ip(request: Request) -> str:
-    """The visitor's IP, for rate limits.
+    """The visitor's IP, for rate limits. Only a header that the edge in front of us sets itself is trusted.
 
-    Production: requests come through Vercel (the origin-secret check in main.py guarantees it), and Vercel
-    sets x-vercel-forwarded-for to the visitor's IP, overwriting anything the visitor sent. We read that header,
-    not x-real-ip, because Render's own proxy (between Vercel and us) may rewrite the common one. Docker: nginx sets
-    X-Forwarded-For itself and uvicorn --proxy-headers puts it in request.client. Local dev: the direct peer.
+    - Through Vercel (backup site): the request carries the origin secret, and Vercel sets x-vercel-forwarded-for
+      to the visitor's IP, overwriting anything the visitor sent. Without the secret that header is ignored.
+    - Straight to Render (main site): Render's edge (Cloudflare) sets CF-Connecting-IP and refuses requests that send
+      their own (checked live on 2026-12-08). X-Forwarded-For is not used: Render keeps what the visitor sent.
+    - Docker: nginx sets X-Forwarded-For itself and uvicorn --proxy-headers puts it in request.client.
+    - Local dev: the direct peer.
     """
-    if get_settings().origin_secret:
-        sent = request.headers.get("x-vercel-forwarded-for", "").strip()
-        # Vercel sends exactly one address; anything else (a list, garbage) is not trusted
-        try:
-            return str(ipaddress.ip_address(sent))
-        except ValueError:
-            # no IP in the log (personal data); this line in Render's logs means all visitors share one rate limit
-            log.warning("x-vercel-forwarded-for missing or invalid: rate limit keyed on the proxy IP")
-    return request.client.host if request.client else "unknown"
+    settings = get_settings()
+    sent_secret = request.headers.get("x-origin-secret", "")
+    if settings.origin_secret and hmac.compare_digest(sent_secret.encode(), settings.origin_secret.encode()):
+        header = "x-vercel-forwarded-for"
+    elif settings.render:
+        header = "cf-connecting-ip"
+    else:
+        return request.client.host if request.client else "unknown"
+    # the edge sends exactly one address; anything else (a list, garbage) is not trusted
+    try:
+        return str(ipaddress.ip_address(request.headers.get(header, "").strip()))
+    except ValueError:
+        # no IP in the log (personal data); this line in Render's logs means all visitors share one rate limit
+        log.warning("%s missing or invalid: rate limit keyed on the proxy IP", header)
+        return request.client.host if request.client else "unknown"
 
 
 def _start_session(response: Response, user: User) -> UserOut:

@@ -1,0 +1,16 @@
+# Build context of backend/Dockerfile is the repo root: send only what the image needs, never secrets.
+.git
+**/.env*
+!**/.env.example
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+**/coverage
+frontend/dist
+backend/tests
+.playwright-mcp
+graphify-out
+docs

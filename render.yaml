@@ -7,16 +7,21 @@ services:
     plan: free
     # same area as the Neon database (AWS Europe Central 1, Frankfurt); a region cannot be changed later
     region: frankfurt
-    dockerContext: ./backend
+    # the image holds the API and the built frontend (app.site): one origin, see backend/app/site.py
+    dockerContext: .
     dockerfilePath: ./backend/Dockerfile
-    healthCheckPath: /health
+    healthCheckPath: /api/health
     # deploy a new commit only after GitHub Actions (CI) passed on it
     autoDeployTrigger: checksPass
-    # rebuild the API only when backend files change
+    # rebuild when the API or the frontend it serves changes
     buildFilter:
       paths:
         - backend/**
+        - frontend/**
     envVars:
+      # serve the frontend at / and the API at /api (backend/start.sh)
+      - key: APP_MODULE
+        value: app.site:site
       # Neon connection string (Neon dashboard -> Connect). Asked for once, at creation.
       - key: DATABASE_URL
         sync: false

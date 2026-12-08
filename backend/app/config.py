@@ -17,9 +17,14 @@ class Settings(BaseSettings):
     token_days: int = 7
     # True in production (HTTPS only). False locally because http://localhost is not HTTPS.
     cookie_secure: bool = False
-    # Production only: Vercel adds this secret as the x-origin-secret header to every request it proxies.
-    # When set, the API refuses requests without it (so nobody can skip Vercel and forge x-real-ip).
+    # Production only: Vercel (the backup site) adds this secret as the x-origin-secret header to every request it
+    # proxies. A request with it came through Vercel, so Vercel's visitor-IP header can be trusted (auth._client_ip).
     origin_secret: str = ""
+    # Render sets RENDER=true in every service. Behind Render's edge (Cloudflare), CF-Connecting-IP is the visitor's
+    # address: the edge sets it and refuses requests that try to send their own.
+    render: bool = False
+    # the built frontend (Vite's dist/) that app.site serves; copied here by the Dockerfile
+    static_dir: str = "static"
 
     @field_validator("origin_secret")
     @classmethod
