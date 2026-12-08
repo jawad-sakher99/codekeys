@@ -56,8 +56,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, init)
   if (!res.ok) {
     const detail = await res.json().then((b) => b.detail, () => null)
-    // validation errors (422) come as a list: show the first message, without pydantic's "Value error, " prefix
-    const first = Array.isArray(detail) ? String(detail[0]?.msg ?? '').replace(/^Value error, /, '') : ''
+    // validation errors (422) come as a list. Only our own messages ("Value error, ...") are written for people;
+    // pydantic's built-in ones (patterns, lengths) are not, so those keep the generic text.
+    const msg = Array.isArray(detail) ? String(detail[0]?.msg ?? '') : ''
+    const first = msg.startsWith('Value error, ') ? msg.slice('Value error, '.length) : ''
     const message = typeof detail === 'string' ? detail : first || `Request failed (${res.status})`
     throw new ApiError(message, res.status)
   }

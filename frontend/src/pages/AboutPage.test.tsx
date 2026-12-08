@@ -12,9 +12,9 @@ test('shows the bio as plain text with line breaks and automatic direction', asy
   mockApi({ '/about': { bio: 'مرحبا\n<img src=x onerror=alert(1)>' } })
   renderPage(<AboutPage />, '/about')
   expect(screen.getByText('Made by Jawad Sakher Bani Amer')).toBeInTheDocument()
-  const bio = await screen.findByText(/مرحبا/)
-  expect(bio).toHaveAttribute('dir', 'auto')
-  expect(bio.textContent).toContain('<img src=x onerror=alert(1)>') // shown as text, not parsed as HTML
+  expect(await screen.findByText('مرحبا')).toHaveAttribute('dir', 'auto')
+  // second line: its own direction, and shown as text, not parsed as HTML
+  expect(screen.getByText('<img src=x onerror=alert(1)>')).toHaveAttribute('dir', 'auto')
   expect(document.querySelector('img')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
 })
@@ -48,8 +48,22 @@ test('a guest sends feedback, including the hidden honeypot field', async () => 
   fireEvent.change(screen.getByLabelText('Phone number (optional)'), { target: { value: '+962 79 123 4567' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Thanks!')
-  expect(post).toHaveBeenCalledWith({ message: 'nice app', phone: '+962 79 123 4567', website: '' })
+  expect(post).toHaveBeenCalledWith({ message: 'nice app', phone: '+962 79 123 4567', hp_field: '' })
   expect(screen.getByLabelText('Message')).toHaveValue('')
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'a second one' } })
+  expect(screen.queryByRole('status')).not.toBeInTheDocument() // the new message is not sent yet
+})
+
+test("pydantic's own validation text is not shown to people", async () => {
+  mockApi({
+    '/about': { bio: '' },
+    'POST /feedback': () =>
+      new Response(JSON.stringify({ detail: [{ msg: 'String should have at most 2000 characters' }] }), { status: 422 }),
+  })
+  renderPage(<AboutPage />, '/about')
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'hi' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (422)')
 })
 
 test('shows the server validation message', async () => {

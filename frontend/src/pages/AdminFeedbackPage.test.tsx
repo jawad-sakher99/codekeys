@@ -41,6 +41,17 @@ test('mark as read and delete update the list and tell the badge', async () => {
   window.removeEventListener('codekeys:feedback-changed', changed)
 })
 
+test('an item already deleted in another tab leaves the list', async () => {
+  mockApi({
+    '/admin/feedback': ITEMS,
+    'POST /admin/feedback/2/read': () => new Response(JSON.stringify({ detail: 'No such feedback' }), { status: 404 }),
+  })
+  renderPage(<AdminFeedbackPage />, '/admin/feedback')
+  fireEvent.click(await screen.findByRole('button', { name: 'Mark as read' }))
+  await vi.waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
 test('a non-admin sees the API refusal', async () => {
   mockApi({ '/admin/feedback': new Response(JSON.stringify({ detail: 'Admins only' }), { status: 403 }) })
   renderPage(<AdminFeedbackPage />, '/admin/feedback')

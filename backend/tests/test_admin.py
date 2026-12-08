@@ -50,6 +50,7 @@ def test_admin_edits_the_bio(client: TestClient, db: Session):
 def test_bio_has_a_length_limit(client: TestClient, db: Session):
     admin(client, db)
     assert client.put("/about", json={"bio": "x" * 4001}).status_code == 422
+    assert client.put("/about", json={"bio": "a\u0000b"}).status_code == 422
 
 
 def test_guest_and_normal_user_cannot_edit_the_bio(client: TestClient):

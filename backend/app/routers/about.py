@@ -1,6 +1,8 @@
 """The About page: the site owner's bio (anyone reads it, only an admin edits it)."""
 
 from fastapi import APIRouter
+from sqlalchemy import func
+from sqlalchemy.dialects.postgresql import insert
 
 from app.deps import DB, AdminUser
 from app.models import SiteText
@@ -17,8 +19,11 @@ def get_about(db: DB) -> BioOut:
 
 @router.put("/about")
 def put_about(body: BioIn, db: DB, _admin: AdminUser) -> BioOut:
-    row = db.get(SiteText, "bio") or SiteText(key="bio")
-    row.text = body.bio
-    db.add(row)
+    # upsert: two first saves at once (double click, two tabs) cannot both insert the row
+    db.execute(
+        insert(SiteText)
+        .values(key="bio", text=body.bio)
+        .on_conflict_do_update(index_elements=[SiteText.key], set_={"text": body.bio, "updated_at": func.now()})
+    )
     db.commit()
-    return BioOut(bio=row.text)
+    return BioOut(bio=body.bio)

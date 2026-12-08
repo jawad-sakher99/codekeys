@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 from alembic import command  # noqa: E402
 from app.db import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.security import auth_limiter, feedback_limiter, ip_limiter  # noqa: E402
+from app.security import auth_limiter, feedback_limiter, feedback_site_limiter, ip_limiter  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -57,6 +57,7 @@ def _reset_rate_limit() -> None:
     auth_limiter.reset()
     ip_limiter.reset()
     feedback_limiter.reset()
+    feedback_site_limiter.reset()
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Feedback, User
 from app.scripts.make_admin import make_admin
+from app.security import feedback_limiter, feedback_site_limiter
 from tests.test_admin import register
 
 SECRET_PHONE = "+962 79 123 4567"
@@ -44,6 +45,7 @@ def test_phone_is_optional(client: TestClient, db: Session, phone):
         {"phone": "1234567890123456"},  # too many digits
         {"phone": "call me maybe"},
         {"phone": "+1 555 <script>"},
+        {"message": "hi\u0000there"},  # PostgreSQL text cannot store NUL: 422, not a 500 at commit
     ],
 )
 def test_invalid_feedback_is_rejected(client: TestClient, db: Session, body):
@@ -56,7 +58,7 @@ def test_message_of_exactly_2000_characters_is_accepted(client: TestClient):
 
 
 def test_honeypot_looks_like_success_but_saves_nothing(client: TestClient, db: Session):
-    assert send(client, website="http://spam.example") == 204
+    assert send(client, hp_field="http://spam.example") == 204
     assert db.scalar(select(Feedback)) is None
 
 
@@ -65,6 +67,13 @@ def test_rate_limit_per_ip(client: TestClient):
     response = client.post("/feedback", json={"message": "again"})
     assert response.status_code == 429
     assert "Retry-After" in response.headers
+
+
+def test_site_wide_cap_across_ips(client: TestClient, monkeypatch):
+    monkeypatch.setattr(feedback_site_limiter, "limit", 2)
+    assert send(client) == send(client) == 204
+    feedback_limiter.reset()  # as if the next one came from a new IP
+    assert send(client) == 429
 
 
 def test_needs_the_csrf_header(client: TestClient):

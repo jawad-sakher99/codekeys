@@ -168,9 +168,16 @@ class LeaderboardOut(BaseModel):
     you: LeaderboardRow | None  # the logged-in user's row, also when outside the top 20
 
 
+def _no_nul(value: str) -> str:
+    # PostgreSQL text cannot hold NUL: refuse it here (422) instead of failing at commit (500)
+    if "\x00" in value:
+        raise ValueError("Text cannot contain NUL characters")
+    return value
+
+
 class BioIn(BaseModel):
-    # plain text: React renders it as text (no HTML), so any characters are safe to store
-    bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+    # plain text: React renders it as text (no HTML), so any other characters are safe to store
+    bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000), AfterValidator(_no_nul)]
 
 
 class BioOut(BaseModel):
@@ -190,10 +197,13 @@ def _phone(value: str | None) -> str | None:
 
 
 class FeedbackIn(BaseModel):
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    message: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000), AfterValidator(_no_nul)
+    ]
     phone: Annotated[str | None, Field(default=None, max_length=32), AfterValidator(_phone)]
-    # honeypot: hidden from people, so only bots fill it (see routers/feedback.py)
-    website: Annotated[str, Field(default="", max_length=200)]
+    # honeypot: hidden from people, so only bots fill it (see routers/feedback.py). A name no browser or
+    # password manager autofills, so a real message is never mistaken for spam.
+    hp_field: Annotated[str, Field(default="", max_length=200)]
 
 
 class FeedbackOut(BaseModel):

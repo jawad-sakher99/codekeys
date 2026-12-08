@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { errorText, getJson, sendJson } from '../api'
+import { ApiError, errorText, getJson, sendJson } from '../api'
+import PlainText from '../components/PlainText'
 
 export interface FeedbackItem {
   id: number
@@ -34,17 +35,19 @@ export default function AdminFeedbackPage() {
   async function change(item: FeedbackItem, method: 'POST' | 'DELETE') {
     if (method === 'DELETE' && !window.confirm('Delete this message?')) return
     setError(null)
+    let gone = method === 'DELETE'
     try {
       await sendJson(method, method === 'POST' ? `/admin/feedback/${item.id}/read` : `/admin/feedback/${item.id}`)
-      setItems((list) =>
-        method === 'POST'
-          ? (list ?? []).map((i) => (i.id === item.id ? { ...i, is_read: true } : i))
-          : (list ?? []).filter((i) => i.id !== item.id),
-      )
-      window.dispatchEvent(new Event(FEEDBACK_CHANGED))
     } catch (e) {
-      setError(errorText(e))
+      if (!(e instanceof ApiError && e.status === 404)) return setError(errorText(e))
+      gone = true // already deleted (another tab): drop it from the list too
     }
+    setItems((list) =>
+      gone
+        ? (list ?? []).filter((i) => i.id !== item.id)
+        : (list ?? []).map((i) => (i.id === item.id ? { ...i, is_read: true } : i)),
+    )
+    window.dispatchEvent(new Event(FEEDBACK_CHANGED))
   }
 
   return (
@@ -65,7 +68,7 @@ export default function AdminFeedbackPage() {
               </span>
               <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>
             </div>
-            <p dir="auto" className="mt-3 whitespace-pre-line break-words">{item.message}</p>
+            <PlainText text={item.message} className="mt-3" />
             <div className="mt-3 flex gap-4">
               {!item.is_read && (
                 <button type="button" onClick={() => change(item, 'POST')} className={action}>Mark as read</button>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { errorText, sendJson, useApi } from '../api'
+import PlainText from '../components/PlainText'
 import { useSession } from '../session'
 
 const field = 'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-text focus:border-accent'
@@ -42,16 +43,16 @@ function Bio() {
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
         <div className="flex gap-3">
           <button type="submit" disabled={busy} className={button}>Save</button>
-          <button type="button" onClick={() => setEditing(false)} className={secondary}>Cancel</button>
+          <button type="button" onClick={() => { setEditing(false); setError(null) }} className={secondary}>
+            Cancel
+          </button>
         </div>
       </form>
     )
   }
   return (
     <>
-      <p dir="auto" className="mt-4 whitespace-pre-line leading-relaxed">
-        {bio || <span className="text-muted">No bio yet.</span>}
-      </p>
+      {bio ? <PlainText text={bio} className="mt-4 leading-relaxed" /> : <p className="mt-4 text-muted">No bio yet.</p>}
       {user?.is_admin && (
         <button type="button" onClick={() => setEditing(true)} className={`mt-4 ${secondary}`}>
           Edit
@@ -78,7 +79,7 @@ function FeedbackForm() {
       await sendJson('POST', '/feedback', {
         message: data.get('message'),
         phone: data.get('phone') || null,
-        website: data.get('website'),
+        hp_field: data.get('hp_field'),
       })
       form.reset()
       setLength(0)
@@ -97,7 +98,10 @@ function FeedbackForm() {
         <label className="block text-sm">
           Message
           <textarea name="message" dir="auto" required maxLength={MAX_MESSAGE} rows={6} className={field}
-            aria-describedby="message-count" onChange={(e) => setLength(e.target.value.length)} />
+            aria-describedby="message-count" onChange={(e) => {
+              setLength(e.target.value.length)
+              if (state === 'sent') setState('idle') // a new message is not sent yet
+            }} />
         </label>
         <p id="message-count" className="-mt-3 text-right text-xs text-muted">
           {length} / {MAX_MESSAGE}
@@ -110,11 +114,12 @@ function FeedbackForm() {
         <p id="phone-hint" className="-mt-3 text-xs text-muted">
           Only the site owner sees this. Add it if you want a reply.
         </p>
-        {/* honeypot: hidden from people and screen readers, so only bots fill it */}
+        {/* honeypot: hidden from people and screen readers, so only bots fill it. Its name and label match
+            nothing that browsers or password managers autofill, so a real message is never dropped as spam. */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
           <label>
-            Website
-            <input name="website" tabIndex={-1} autoComplete="off" />
+            Leave this empty
+            <input name="hp_field" tabIndex={-1} autoComplete="off" />
           </label>
         </div>
         {error && <p role="alert" className="text-sm text-error">{error}</p>}

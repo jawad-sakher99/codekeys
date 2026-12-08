@@ -9,11 +9,15 @@ function FeedbackLink() {
   const [count, setCount] = useState(0)
   useEffect(() => {
     let current = true
-    const load = () =>
+    let latest = 0
+    const load = () => {
+      // only the newest request may set the count: answers can arrive out of order
+      const id = ++latest
       getJson<{ count: number }>('/admin/feedback/unread-count').then(
-        (r) => current && setCount(r.count),
+        (r) => current && id === latest && setCount(r.count),
         () => {},
       )
+    }
     load()
     window.addEventListener(FEEDBACK_CHANGED, load)
     window.addEventListener('focus', load)
