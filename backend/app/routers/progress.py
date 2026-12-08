@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.deps import DB, CurrentUser
 from app.models import Attempt, Language, Lesson, User
-from app.schemas import AttemptIn, AttemptOut, HistoryPoint, LanguageStats, ProgressIn, ProgressOut, StatsOut
+from app.schemas import AttemptIn, AttemptOut, HistoryPoint, LanguageStats, ProgressOut, StatsOut
 
 router = APIRouter(tags=["progress"])
 
@@ -103,51 +103,10 @@ def save_attempt(body: AttemptIn, user: CurrentUser, db: DB) -> AttemptOut:
     return AttemptOut(id=attempt.id, stars=stars_for(body.accuracy), progress=user_progress(db, user))
 
 
-@router.post("/progress/import")
-def import_guest_progress(body: dict[str, ProgressIn], user: CurrentUser, db: DB) -> dict[str, ProgressOut]:
-    """Keep what a guest did before logging in. Only the best scores were kept in the browser, with no
-    timing to check, so these rows unlock lessons but are never verified (never on the leaderboard)."""
-    if len(body) > 1000:
-        raise HTTPException(422, "Too many lessons")
-    best = user_progress(db, user)
-    passed = {key for key, p in best.items() if p.bestAccuracy >= PASS_ACCURACY}
-    languages = select(Lesson.language_id).where(Lesson.key.in_(body))
-    lessons = db.execute(
-        select(Lesson.key, Lesson.id, Lesson.language_id)
-        .where(Lesson.language_id.in_(languages))
-        .order_by(Lesson.language_id, Lesson.position)
-    ).all()
-    previous: tuple[int, str] | None = None  # (language_id, key) of the lesson before
-    for key, lesson_id, language_id in lessons:
-        unlocked = previous is None or previous[0] != language_id or previous[1] in passed
-        previous = (language_id, key)
-        entry, have = body.get(key), best.get(key)
-        # same unlock rule as POST /attempts: an import cannot open lessons the guest could not have reached
-        if entry is None or not unlocked:
-            continue
-        if entry.bestAccuracy >= PASS_ACCURACY:
-            passed.add(key)
-        if have and have.bestAccuracy >= entry.bestAccuracy and have.bestWpm >= entry.bestWpm:
-            continue  # the account already has a result at least as good
-        db.add(
-            Attempt(
-                user_id=user.id,
-                lesson_id=lesson_id,
-                language_id=language_id,
-                mode="lesson",
-                wpm=entry.bestWpm,
-                accuracy=entry.bestAccuracy,
-                verified=False,
-            )
-        )
-    db.commit()
-    return user_progress(db, user)
-
-
 @router.get("/stats")
 def get_stats(user: CurrentUser, db: DB) -> StatsOut:
     """Progress page. Numbers (WPM, history, missed keys) use verified attempts only; "lessons passed"
-    also counts imported guest results, because those unlock lessons too."""
+    also counts guest results imported before Phase 13 (unverified), because those unlock lessons too."""
     progress = user_progress(db, user)
     verified = (Attempt.user_id == user.id) & Attempt.verified
     per_language = {

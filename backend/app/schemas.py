@@ -53,6 +53,8 @@ class RegisterIn(BaseModel):
     username: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[A-Za-z0-9_-]{3,32}$")]
     email: EmailStr
     password: Password
+    # hidden in the form: people never fill it, sign-up bots do (same trap as FeedbackIn)
+    hp_field: Annotated[str, Field(default="", max_length=200)]
 
     @field_validator("email")
     @classmethod
@@ -97,12 +99,6 @@ class ProgressOut(BaseModel):
     stars: int
     bestWpm: int  # noqa: N815 (matches the frontend's LessonProgress)
     bestAccuracy: float  # noqa: N815
-
-
-class ProgressIn(BaseModel):
-    stars: int = Field(ge=0, le=3)
-    bestWpm: int = Field(ge=0, le=MAX_WPM)  # noqa: N815
-    bestAccuracy: float = Field(ge=0, le=100)  # noqa: N815
 
 
 class AttemptOut(BaseModel):

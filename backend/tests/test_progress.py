@@ -121,49 +121,27 @@ def test_unknown_lesson_is_404(client: TestClient, lessons, user):
     assert client.post("/attempts", json=run(999_999)).status_code == 404
 
 
-def test_import_guest_progress_keeps_the_best_and_is_never_verified(client: TestClient, db: Session, lessons, user):
-    client.post("/attempts", json=run(lessons["git-1"], accuracy=99))
-    guest = {
-        "git-1": {"stars": 1, "bestWpm": 10, "bestAccuracy": 91},  # worse than the account: skipped
-        "git-2": {"stars": 2, "bestWpm": 40, "bestAccuracy": 96},
-        "gone-lesson": {"stars": 3, "bestWpm": 50, "bestAccuracy": 100},  # no such lesson: ignored
-    }
-    response = client.post("/progress/import", json=guest)
-    assert response.status_code == 200
-    assert response.json() == {
-        "git-1": {"stars": 3, "bestWpm": 16, "bestAccuracy": 99},
-        "git-2": {"stars": 2, "bestWpm": 40, "bestAccuracy": 96},
-    }
-    imported = db.scalars(select(Attempt).where(Attempt.lesson_id == lessons["git-2"])).one()
-    assert imported.verified is False
-    assert len(db.scalars(select(Attempt)).all()) == 2
-    # the imported pass unlocks the next lesson
-    assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 201
-
-
-def test_import_cannot_open_lessons_out_of_order(client: TestClient, db: Session, lessons, user):
-    # git-1 not passed: importing git-2 and git-3 would skip the lock, so they are ignored
-    guest = {key: {"stars": 3, "bestWpm": 40, "bestAccuracy": 100} for key in ("git-2", "git-3")}
-    assert client.post("/progress/import", json=guest).json() == {}
-    assert client.post("/attempts", json=run(lessons["git-3"])).status_code == 403
-    # with git-1 failed (85%) in the same import, git-2 stays locked too
-    guest["git-1"] = {"stars": 0, "bestWpm": 40, "bestAccuracy": 85}
-    assert set(client.post("/progress/import", json=guest).json()) == {"git-1"}
-
-
-def test_import_rejects_impossible_values(client: TestClient, lessons, user):
-    bad = {"git-1": {"stars": 3, "bestWpm": 999, "bestAccuracy": 100}}
-    assert client.post("/progress/import", json=bad).status_code == 422
-
-
-def test_stats_use_verified_attempts_only(client: TestClient, lessons, user):
+def test_stats_use_verified_attempts_only(client: TestClient, db: Session, lessons, user):
     client.post("/attempts", json=run(lessons["git-1"], missed_keys={"g": 2, "-": 1}))
     client.post(
         "/attempts",
         json=run(lessons["git-2"], wpm=24, raw_wpm=25, duration_ms=40_000, accuracy=99, missed_keys={"g": 1, "l": 4}),
     )
-    # an imported guest result: counts as passed, never in the numbers
-    client.post("/progress/import", json={"git-3": {"stars": 3, "bestWpm": 200, "bestAccuracy": 100}})
+    # a guest result imported before Phase 13 (unverified): counts as passed, never in the numbers
+    git3 = db.get(Lesson, lessons["git-3"])
+    user_id = db.scalar(select(Attempt.user_id).limit(1))
+    db.add(
+        Attempt(
+            user_id=user_id,
+            lesson_id=git3.id,
+            language_id=git3.language_id,
+            mode="lesson",
+            wpm=200,
+            accuracy=100,
+            verified=False,
+        )
+    )
+    db.commit()
 
     stats = client.get("/stats").json()
     assert stats["languages"] == [
