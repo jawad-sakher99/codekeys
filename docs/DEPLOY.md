@@ -1,23 +1,32 @@
-# Deploy CodeKeys (Vercel + Render + Neon)
+# Deploy CodeKeys (Render + Neon, with a Vercel mirror)
 
-The repo already contains everything the three hosts need. You only create the accounts, paste two secrets
-and click deploy. All three have free tiers. Free-tier limits change, so check them on each pricing page
+The repo already contains everything the hosts need. You only create the accounts, paste two secrets
+and click deploy. All of them have free tiers. Free-tier limits change, so check them on each pricing page
 when you deploy.
 
 ```
-browser ──https──> Vercel (React build + /api proxy) ──https + x-origin-secret──> Render (FastAPI) ──> Neon (PostgreSQL)
+main site:  browser ──https──> Render (React build at /, FastAPI at /api) ──> Neon (PostgreSQL)
+mirror:     browser ──https──> Vercel (React build + /api proxy) ──https + x-origin-secret──> Render /api
 ```
 
 | Host | What runs there | Config in the repo |
 |---|---|---|
 | [Neon](https://neon.tech) | PostgreSQL database | none (the API runs the migrations itself) |
-| [Render](https://render.com) | the API, as a Docker container | `render.yaml`, `backend/Dockerfile`, `backend/start.sh` |
-| [Vercel](https://vercel.com) | the React app, plus the `/api/*` proxy to Render | `frontend/vercel.json` |
+| [Render](https://render.com) | **the main site**: one Docker container serving the React build and the API under `/api` | `render.yaml`, `backend/Dockerfile`, `backend/start.sh`, `backend/app/site.py` |
+| [Vercel](https://vercel.com) | **a mirror** of the React app, with an `/api/*` proxy to Render | `frontend/vercel.json` |
 
-Why the `/api` proxy: the browser only talks to the Vercel domain, so the login cookie is first-party and
-no CORS is needed. Why the secret header: the API refuses any request that did not come through Vercel. That
-blocks people from calling Render directly, and it lets the API trust Vercel's `x-vercel-forwarded-for` header
-(the visitor's real IP, which Vercel overwrites) for the login rate limits.
+Why two sites: `*.vercel.app` is blocked on some networks (for example in Jordan, on home Wi-Fi and mobile data),
+while `onrender.com` works. Both serve the same app; each is its own origin with its own login.
+
+Why one origin per site: the browser only talks to the domain it loaded the page from, so the login cookie is
+first-party and no CORS is needed. On Render the page and the API are literally the same server. On Vercel,
+`/api/*` is proxied to Render.
+
+Why the secret header: Vercel adds `x-origin-secret` to every request it proxies. A request carrying it came
+through Vercel, so the API can trust Vercel's `x-vercel-forwarded-for` header (the visitor's real IP, which
+Vercel overwrites) for the rate limits. Requests without it come straight through Render's edge (Cloudflare),
+and the API uses `CF-Connecting-IP`, which that edge sets and never takes from the visitor. `X-Forwarded-For`
+is never trusted there: Render keeps whatever the visitor sent in it.
 
 ## 0. Make one secret (regular terminal, on your computer)
 
@@ -38,11 +47,12 @@ Copy the output into your password manager as **ORIGIN_SECRET**. You will paste 
    It looks like `postgresql://neondb_owner:...@ep-...eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require`.
    Paste it as-is: the API converts `postgresql://` to the psycopg 3 driver by itself.
 
-## 2. Render: the API (browser)
+## 2. Render: the main site (browser)
 
 1. Sign up at https://render.com with your GitHub account, and allow it to see the `codekeys` repo.
 2. **New → Blueprint** → choose the `codekeys` repo, branch `main`. Render reads `render.yaml` and shows one
-   web service, `codekeys-api` (Docker, free plan).
+   web service, `codekeys-api` (Docker, free plan). It builds the frontend and the API into one image
+   (build context: the repo root) and starts it with `APP_MODULE=app.site:site`.
 3. It asks for the two values marked `sync: false`:
    - `DATABASE_URL`: the Neon connection string from step 1.
    - `ORIGIN_SECRET`: the value from step 0.
@@ -52,14 +62,14 @@ Copy the output into your password manager as **ORIGIN_SECRET**. You will paste 
 4. **Apply**. The first build takes a few minutes. In the service's **Logs** you should see
    `Running upgrade ...` (the migrations), `Seeded 4 languages, 66 lessons, 625 items.` and
    `Uvicorn running on http://0.0.0.0:10000`.
-5. Note the service URL at the top of the page, for example `https://codekeys-api.onrender.com`.
+5. Note the service URL at the top of the page, for example `https://codekeys-api-6ojh.onrender.com`.
+   This is the main site.
 6. Check it in the browser:
-   - `https://<your-render-url>/health` → `{"status":"ok"}`
-   - `https://<your-render-url>/languages` → `{"detail":"Not found"}`. This is correct: the request did not
-     come through Vercel.
+   - `https://<your-render-url>/` → the CodeKeys home page
+   - `https://<your-render-url>/api/health` → `{"status":"ok"}` (Render's health check uses this path)
 
-If Render gave the service a different URL than `https://codekeys-api.onrender.com` (the name was taken),
-change the `dest` line in `frontend/vercel.json` to your URL, then commit and push (VS Code terminal, project root):
+If your Render URL differs from the one in `frontend/vercel.json`, change the `dest` line there to
+`https://<your-render-url>/api/$1`, then commit and push (VS Code terminal, project root):
 
 ```bash
 git add frontend/vercel.json
@@ -67,7 +77,7 @@ git commit -m "chore(deploy): point the Vercel /api proxy at the Render URL"
 git push
 ```
 
-## 3. Vercel: the web app (browser)
+## 3. Vercel: the mirror (browser, optional)
 
 1. Sign up at https://vercel.com with your GitHub account.
 2. **Add New → Project** → import the `codekeys` repo.
@@ -76,9 +86,9 @@ git push
 4. **Environment Variables**: add `ORIGIN_SECRET` with the value from step 0, for the *Production* environment
    (and *Preview* too if you want preview deployments to reach the API). `VITE_API_URL` is not needed:
    the app uses `/api` by default.
-5. **Deploy**. Your site is at `https://<project>.vercel.app`.
+5. **Deploy**. The mirror is at `https://<project>.vercel.app`.
 
-## 4. Smoke test (browser, on the Vercel URL)
+## 4. Smoke test (browser, on the Render URL; repeat on the Vercel URL where it loads)
 
 1. The home page lists 4 languages, and the footer shows **API online**.
 2. Open a lesson, type it through, and see the results screen.
@@ -88,29 +98,43 @@ git push
 5. **Progress** shows your best WPM, the chart and your missed keys.
 6. **Log out**, log in again: your progress is still there.
 7. In the browser dev tools (Application → Cookies), `codekeys_session` is `HttpOnly`, `Secure`, `SameSite=Lax`,
-   on the Vercel domain.
+   on the site's own domain.
+8. In dev tools (Network), the page has `Cache-Control: no-cache` and files under `/assets/` have
+   `public, max-age=31536000, immutable`.
 
-Then add the live link to the top of `README.md` (replace *coming soon*), commit and push.
+Then put the Render URL at the top of `README.md` as the live link, commit and push.
+
+## Make an admin (VS Code terminal, `backend/`)
+
+There is no API or button for it. Run the script against the production database once, with Neon's
+connection string in `DATABASE_URL` for that one command (the environment variable wins over `.env`):
+
+```bash
+DATABASE_URL="<neon connection string>" .venv/Scripts/python -m app.scripts.make_admin <username>
+```
 
 ## Good to know
 
 - **Cold starts**: Render's free web services sleep after about 15 minutes without traffic, and the next
-  request wakes them up (about a minute). The app waits for it, and a timed test started during a wake-up is
-  still saved. Neon's free compute also suspends when idle and resumes in about a second.
+  request wakes them up (about a minute). On the Render URL the whole page waits during that minute, because the
+  same service serves the page; the Vercel mirror shows the page at once and waits only for the API. A timed test
+  started during a wake-up is still saved. Neon's free compute also suspends when idle and resumes in about a second.
 - **Deploys**: pushing to `main` redeploys Vercel. It also redeploys Render, but only when files in
-  `backend/` changed and only after the GitHub Actions CI passed on that commit (`autoDeployTrigger: checksPass`).
-  Every API start runs the migrations and the lesson seed; both are safe to repeat.
+  `backend/` or `frontend/` changed and only after the GitHub Actions CI passed on that commit
+  (`autoDeployTrigger: checksPass`). Every start runs the migrations and the lesson seed; both are safe to repeat.
 - **Rotate `ORIGIN_SECRET`**: make a new value (step 0), update it on Render and Vercel, then redeploy both.
-  While the two differ, the site shows API errors.
+  While the two differ, the mirror still works, but its visitors share one rate limit.
 - **Rotate `JWT_SECRET`** (Render → Environment): everyone is logged out, and nothing else is lost.
+- **Two logins**: the Render site and the Vercel mirror are different origins, so a login (and guest progress)
+  on one does not carry over to the other. The account and its saved results are the same on both.
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| Footer says *API online*, but the home page shows *Not found* instead of the languages | `ORIGIN_SECRET` differs between Vercel and Render (`/health` skips that check, everything else needs it). Set the same value on both and redeploy both. |
-| Footer says *API offline* | `frontend/vercel.json` points at the wrong Render URL, or the Render service failed to start (check its Logs). On the free plan, the first request after a sleep can take about a minute. |
+| The Render URL shows `{"detail":"Frontend not built"}` | The image was built without the frontend: `render.yaml` must use `dockerContext: .` and `dockerfilePath: ./backend/Dockerfile`, and the service needs `APP_MODULE=app.site:site`. |
+| Mirror: footer says *API offline* | `frontend/vercel.json` points at the wrong Render URL (it must end in `/api/$1`), or the Render service failed to start (check its Logs). On the free plan, the first request after a sleep can take about a minute. |
 | Render log: `jwt_secret` ... `String should have at least 32 characters` | The Blueprint did not generate it: add a long random value in Render → Environment. |
 | Render log: `connection ... failed` / `SSL` | `DATABASE_URL` is wrong: copy it again from Neon (pooling off), including `?sslmode=require`. |
-| Logged in, but every request says *Not logged in* | `COOKIE_SECURE=true` needs HTTPS: always use the `https://` Vercel URL. |
-| *Too many attempts* for every user at once, or the Render log says `x-vercel-forwarded-for missing or invalid` | The API is not seeing visitors' IPs: requests must go through Vercel, and `ORIGIN_SECRET` must be set on Render. |
+| Logged in, but every request says *Not logged in* | `COOKIE_SECURE=true` needs HTTPS: always use the `https://` URL. |
+| *Too many attempts* for every user at once, or the Render log says `... missing or invalid: rate limit keyed on the proxy IP` | The API is not seeing visitors' IPs. `cf-connecting-ip missing`: the request did not come through Render's edge. `x-vercel-forwarded-for missing`: Vercel sent the secret without the IP header. Check that `ORIGIN_SECRET` is the same on Render and Vercel. |

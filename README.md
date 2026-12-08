@@ -5,9 +5,10 @@
 A typing trainer for programmers. You practise typing real **Git & GitHub CLI**, **terminal**, **SQL** and
 **Python** code instead of English sentences, and after every line a one-line card explains what you just typed.
 
-**Live demo:** https://codekeys-teal.vercel.app (the API sleeps when idle: the first visit can take about a minute)
+**Live demo:** https://codekeys-api-6ojh.onrender.com
+(backup mirror: https://codekeys-teal.vercel.app)
 
-The API is on Render's free plan, so the first request after a quiet period can take up to about a minute.
+The site is on Render's free plan, so the first visit after a quiet period can take up to about a minute.
 
 ![Typing a lesson: a typo is fixed with Backspace, then the explanation card appears](docs/images/demo.gif)
 
@@ -48,7 +49,7 @@ The API is on Render's free plan, so the first request after a quiet period can 
 | Tests | pytest (≈350 tests, real Postgres), Vitest + Testing Library (≈60) | The backend tests run the real migrations on a test database |
 | Quality | ruff, oxlint, GitHub Actions | Lint, types, tests and build on every push and pull request |
 | Run | Docker Compose | `docker compose --profile app up` starts the whole app |
-| Hosting | Vercel (web), Render (API), Neon (database) | Free tiers ([docs/DEPLOY.md](docs/DEPLOY.md)) |
+| Hosting | Render (web + API in one service), Vercel (mirror), Neon (database) | Free tiers ([docs/DEPLOY.md](docs/DEPLOY.md)) |
 
 ## Architecture
 
@@ -57,11 +58,11 @@ flowchart LR
     subgraph Browser
         UI["React app<br/>typing engine, pages"]
     end
-    subgraph Web["Vercel (or nginx / Vite locally)"]
-        Static["static build"]
-        Proxy["/api/* rewrite"]
+    subgraph Web["Render: app.site (Vercel mirror, nginx / Vite locally)"]
+        Static["static build at /"]
+        Proxy["/api/*"]
     end
-    subgraph API["Render: FastAPI"]
+    subgraph API["FastAPI"]
         Routers["auth · lessons · progress<br/>test · leaderboard"]
         Sec["CSRF header check<br/>rate limits · JWT"]
     end
@@ -72,8 +73,10 @@ flowchart LR
     Proxy --> Sec --> Routers -- "SQLAlchemy" --> DB
 ```
 
-The browser only ever talks to its own origin. The web host forwards `/api/*` to the API, so the login
-cookie stays first-party and no CORS is needed.
+The browser only ever talks to its own origin, so the login cookie stays first-party and no CORS is needed.
+On Render one service serves both the React build and the API under `/api` (`backend/app/site.py`).
+The Vercel mirror (a backup; `vercel.app` is blocked on some networks, which is why Render is the main site) proxies
+`/api/*` to that service with a secret header, which tells the API it may trust Vercel's visitor-IP header.
 
 How a timed test is checked: the browser computes WPM, and the server checks that the numbers are possible.
 
@@ -167,6 +170,7 @@ npm run lint && npx tsc -b
 backend/
   app/
     main.py            FastAPI app, CSRF middleware, routers
+    site.py            production entry on Render: the built frontend at /, the API at /api
     security.py        bcrypt, JWT (login, test tickets), rate limiter
     models.py          SQLAlchemy tables
     routers/           auth, lessons, progress, typing_test, leaderboard, about, feedback, admin
@@ -178,5 +182,5 @@ frontend/
   src/engine/          typing engine + metrics (pure TypeScript)
   src/components/      typing screen, timed test, results, chart
   src/pages/           home, lessons, lesson, test, progress, leaderboard, auth, about, admin feedback
-docs/DEPLOY.md         deploy to Vercel + Render + Neon, step by step
+docs/DEPLOY.md         deploy to Render + Neon (+ the Vercel mirror), step by step
 ```

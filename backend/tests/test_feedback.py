@@ -119,6 +119,15 @@ def as_admin(client: TestClient, db: Session) -> None:
     make_admin(db, "boss")
 
 
+@pytest.mark.parametrize(("method", "path"), ADMIN_ROUTES)
+def test_admin_responses_are_never_cached(client: TestClient, db: Session, method: str, path: str):
+    send(client)
+    as_admin(client, db)
+    response = client.request(method, path.replace("/1", f"/{db.scalar(select(Feedback.id))}"))
+    assert response.status_code in (200, 204)
+    assert response.headers["cache-control"] == "no-store"
+
+
 def test_admin_lists_feedback_newest_first_with_username_or_guest(client: TestClient, db: Session):
     send(client, message="from a guest", phone=SECRET_PHONE)
     register(client)

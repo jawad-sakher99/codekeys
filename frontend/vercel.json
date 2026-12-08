@@ -21,7 +21,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "https://codekeys-api-6ojh.onrender.com/$1",
+      "dest": "https://codekeys-api-6ojh.onrender.com/api/$1",
       "transforms": [
         {
           "type": "request.headers",

@@ -1,13 +1,19 @@
 """Admin-only endpoints. The router-level dependency checks the role on every route, so none can forget it."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 
 from app.deps import DB, admin_user
 from app.models import Feedback, User
 from app.schemas import FeedbackOut
 
-router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(admin_user)])
+
+def _no_store(response: Response) -> None:
+    # admin answers hold personal data (phone numbers): no browser or proxy cache may keep a copy
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(admin_user), Depends(_no_store)])
 
 # shortcut: one page of the newest messages; add paging if the inbox ever holds more than this
 MAX_FEEDBACK = 500
