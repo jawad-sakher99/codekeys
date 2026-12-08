@@ -34,6 +34,7 @@ test('the admin sees the unread count', async () => {
   })
   renderPage(<UserMenu />, '/')
   expect(await screen.findByRole('link', { name: 'Feedback, 3 unread' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Users' })).toHaveAttribute('href', '/admin/users')
 })
 
 test('a normal user has no feedback link', async () => {
@@ -41,5 +42,6 @@ test('a normal user has no feedback link', async () => {
   renderPage(<UserMenu />, '/')
   await screen.findByRole('button', { name: 'Log out' })
   expect(screen.queryByRole('link', { name: /Feedback/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/admin/'))).toBe(false)
 })

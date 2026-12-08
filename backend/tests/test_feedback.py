@@ -99,6 +99,7 @@ ADMIN_ROUTES = [
     ("GET", "/admin/feedback/unread-count"),
     ("POST", "/admin/feedback/1/read"),
     ("DELETE", "/admin/feedback/1"),
+    ("GET", "/admin/users"),
 ]
 
 

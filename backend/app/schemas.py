@@ -214,3 +214,21 @@ class FeedbackOut(BaseModel):
     username: str | None
     is_read: bool
     created_at: datetime
+
+
+class AdminUserOut(BaseModel):
+    """One row of the admin's user list: activity only, never the email or the password hash."""
+
+    username: str
+    created_at: datetime
+    attempts: int
+    # time of the newest saved lesson or test; None = never saved one
+    last_activity: datetime | None
+    is_admin: bool
+
+
+class AdminUsersOut(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    users: list[AdminUserOut]

@@ -28,6 +28,8 @@ The site is on Render's free plan, so the first visit after a quiet period can t
   checked are ranked.
 - **About page and feedback**: the author's bio (editable in place by the admin) and a feedback form for guests
   and users, with an optional phone number for a reply. The admin has an inbox with an unread badge.
+- **Admin tools**: a read-only user list (sign-up date, attempts, last activity; 50 per page), and every lesson
+  unlocked for the admin so the content can be checked (enforced on the server too).
 - **Accessible**: no keyboard trap, skip link, WCAG AA contrast, and axe-core reports no violations on any page.
   Phones and tablets without a keyboard see a clear message instead of a typing screen they cannot use.
 
@@ -110,6 +112,8 @@ sequenceDiagram
 - **Admin role**: granted only by a command-line script (`python -m app.scripts.make_admin <username>`), never
   through the API. Every admin route checks the role on the server (a router-level dependency) and answers 403
   to guests and normal users. Feedback is send-only for everyone else: no endpoint lets a non-admin read it.
+  Admin answers are sent with `Cache-Control: no-store`, and the user list selects named columns only, so no
+  email or password hash can reach it.
 - **Feedback form**: rate-limited per IP and site-wide, a hidden honeypot field drops bot posts, messages and phone
   numbers are never logged, and all user text is rendered as plain text (no HTML), with `dir="auto"` per line.
 - **Database**: SQLAlchemy only (no string-built SQL). CHECK constraints back up the Pydantic limits.
@@ -181,6 +185,6 @@ backend/
 frontend/
   src/engine/          typing engine + metrics (pure TypeScript)
   src/components/      typing screen, timed test, results, chart
-  src/pages/           home, lessons, lesson, test, progress, leaderboard, auth, about, admin feedback
+  src/pages/           home, lessons, lesson, test, progress, leaderboard, auth, about, admin feedback, admin users
 docs/DEPLOY.md         deploy to Render + Neon (+ the Vercel mirror), step by step
 ```

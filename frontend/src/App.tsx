@@ -3,6 +3,7 @@ import ApiStatus from './components/ApiStatus'
 import UserMenu from './components/UserMenu'
 import AboutPage from './pages/AboutPage'
 import AdminFeedbackPage from './pages/AdminFeedbackPage'
+import AdminUsersPage from './pages/AdminUsersPage'
 import AuthPage from './pages/AuthPage'
 import LeaderboardPage from './pages/LeaderboardPage'
 import ProgressPage from './pages/ProgressPage'
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route
