@@ -54,7 +54,7 @@ def test_bio_has_a_length_limit(client: TestClient, db: Session):
 
 
 def test_guest_and_normal_user_cannot_edit_the_bio(client: TestClient):
-    assert client.put("/about", json={"bio": "hacked"}).status_code == 403  # guest
+    assert client.put("/about", json={"bio": "hacked"}).status_code == 401  # guest: not logged in
     register(client)
     assert client.put("/about", json={"bio": "hacked"}).status_code == 403  # normal user
     assert client.get("/about").json() == {"bio": ""}

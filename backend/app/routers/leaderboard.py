@@ -1,12 +1,10 @@
 """Leaderboard per language: best 60 s test per user, accuracy >= 90%, verified results only."""
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import Select, func, literal_column, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
-from app.deps import DB, optional_user
+from app.deps import DB, CurrentUser
 from app.models import Attempt, Language, User
 from app.schemas import LeaderboardOut, LeaderboardRow
 
@@ -36,7 +34,7 @@ def best_per_user(language_id: int) -> Select:
 
 
 @router.get("/leaderboard/{slug}")
-def leaderboard(slug: str, db: DB, user: Annotated[User | None, Depends(optional_user)]) -> LeaderboardOut:
+def leaderboard(slug: str, db: DB, user: CurrentUser) -> LeaderboardOut:
     language_id = db.scalar(select(Language.id).where(Language.slug == slug))
     if language_id is None:
         raise HTTPException(404, "Language not found")
@@ -61,8 +59,6 @@ def leaderboard(slug: str, db: DB, user: Annotated[User | None, Depends(optional
     )
 
     entries = [row(r) for r in db.execute(select(ranked).order_by(*order).limit(TOP))]
-    you = None
-    if user is not None:
-        mine = db.execute(select(ranked).where(ranked.c.user_id == user.id)).first()
-        you = row(mine) if mine else None
+    mine = db.execute(select(ranked).where(ranked.c.user_id == user.id)).first()
+    you = row(mine) if mine else None
     return LeaderboardOut(language=slug, entries=entries, you=you)

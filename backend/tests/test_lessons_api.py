@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.seed.schema import LanguageIn
 from app.seed.seed import seed
 
+pytestmark = pytest.mark.usefixtures("member")
+
 
 def language(slug: str, position: int, n_lessons: int) -> LanguageIn:
     return LanguageIn.model_validate(

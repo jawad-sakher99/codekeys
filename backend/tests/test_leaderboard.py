@@ -11,6 +11,8 @@ from app.security import COOKIE_NAME, create_token, hash_password
 T0 = datetime(2026, 12, 1, tzinfo=UTC)
 HASH = hash_password("not-used-in-this-test")  # bcrypt is slow: hash once
 
+pytestmark = pytest.mark.usefixtures("member")
+
 
 @pytest.fixture
 def langs(db: Session) -> dict[str, int]:

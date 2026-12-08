@@ -107,7 +107,7 @@ ADMIN_ROUTES = [
 def test_admin_routes_refuse_guests_and_normal_users(client: TestClient, db: Session, method: str, path: str):
     send(client, phone=SECRET_PHONE)
     guest = client.request(method, path)
-    assert guest.status_code == 403
+    assert guest.status_code == 401  # not logged in
     register(client)
     user = client.request(method, path)
     assert user.status_code == 403

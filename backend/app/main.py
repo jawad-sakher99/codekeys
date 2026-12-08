@@ -1,9 +1,10 @@
 # CodeKeys API: FastAPI app, middleware and routers. In production app.site serves it under /api, next to the
 # frontend; Vercel (the backup site) proxies /api to the same place.
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
+from app.deps import current_user
 from app.routers import about, admin, auth, feedback, leaderboard, lessons, progress, typing_test
 
 # in production (behind Vercel) the interactive docs and the schema are not published
@@ -35,14 +36,17 @@ async def require_csrf_header(request: Request, call_next):
     return await call_next(request)
 
 
-app.include_router(lessons.router)
+# the site is for members only: public routes are auth, /health, the About bio (GET) and sending feedback.
+# Every other router needs a login here, so a new route on them is protected without remembering to add it.
+login_required = [Depends(current_user)]
 app.include_router(auth.router)
-app.include_router(progress.router)
-app.include_router(typing_test.router)
-app.include_router(leaderboard.router)
-app.include_router(about.router)
+app.include_router(about.router)  # GET public; PUT is admin-only inside
 app.include_router(feedback.router)
-app.include_router(admin.router)
+app.include_router(lessons.router, dependencies=login_required)
+app.include_router(progress.router, dependencies=login_required)
+app.include_router(typing_test.router, dependencies=login_required)
+app.include_router(leaderboard.router, dependencies=login_required)
+app.include_router(admin.router)  # admin_user: 401 for guests, 403 for normal users
 
 
 @app.get("/health")

@@ -73,14 +73,14 @@ def _reset_start_limit() -> None:
     start_limiter.reset()
 
 
-def test_get_hands_out_single_line_items_from_levels_2_and_3(client: TestClient, content):
+def test_get_hands_out_single_line_items_from_levels_2_and_3(client: TestClient, content, member):
     body = client.get("/languages/git/test?seconds=30").json()
     assert body["duration_ms"] == 30_000
     assert sorted(body["items"]) == sorted(LINES[:8] + LINES[2:])
     assert body["token"]
 
 
-def test_get_validates_language_and_duration(client: TestClient, content):
+def test_get_validates_language_and_duration(client: TestClient, content, member):
     assert client.get("/languages/cobol/test").status_code == 404
     assert client.get("/languages/git/test?seconds=45").status_code == 422
 
@@ -161,8 +161,10 @@ def test_login_and_items_tokens_are_not_run_tickets(client: TestClient, content,
     assert client.post("/tests/start", json={"token": create_token(1)}).status_code == 422
 
 
-def test_guests_can_take_a_test_but_not_start_or_save_it(client: TestClient, content):
-    token = client.get("/languages/git/test").json()["token"]
+def test_guests_cannot_get_start_or_save_a_test(client: TestClient, content, member):
+    token = client.get("/languages/git/test").json()["token"]  # fetched while logged in
+    client.cookies.clear()
+    assert client.get("/languages/git/test").status_code == 401
     assert client.post("/tests/start", json={"token": token}).status_code == 401
     assert client.post("/tests/attempts", json=result(token)).status_code == 401
 
@@ -183,7 +185,7 @@ def test_content_changed_during_the_test(client: TestClient, db: Session, conten
     assert (response.status_code, response.json()["detail"]) == (422, "This test has expired: start a new one")
 
 
-def test_a_language_without_test_items_is_404(client: TestClient, db: Session):
+def test_a_language_without_test_items_is_404(client: TestClient, db: Session, member):
     seed(
         db,
         [

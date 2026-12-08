@@ -45,7 +45,7 @@ def test_weak_or_placeholder_jwt_secret_is_refused(secret: str):
 SECRET = "s" * 64
 
 
-def test_requests_without_the_origin_secret_are_served(client: TestClient, monkeypatch):
+def test_requests_without_the_origin_secret_are_served(client: TestClient, monkeypatch, member):
     # the Render site calls the API directly: the secret only marks requests that came through Vercel
     monkeypatch.setattr(get_settings(), "origin_secret", SECRET)
     assert client.get("/languages").status_code == 200

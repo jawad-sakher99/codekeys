@@ -21,7 +21,15 @@ from sqlalchemy.orm import Session  # noqa: E402
 from alembic import command  # noqa: E402
 from app.db import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.security import auth_limiter, feedback_limiter, feedback_site_limiter, ip_limiter  # noqa: E402
+from app.models import User  # noqa: E402
+from app.security import (  # noqa: E402
+    COOKIE_NAME,
+    auth_limiter,
+    create_token,
+    feedback_limiter,
+    feedback_site_limiter,
+    ip_limiter,
+)
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -66,3 +74,14 @@ def client(db: Session) -> Iterator[TestClient]:
     # our frontend always sends the CSRF header; tests that check the guard send requests without it
     yield TestClient(app, headers={"X-Requested-With": "codekeys"})
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def member(client: TestClient, db: Session) -> User:
+    """A logged-in normal user: since Phase 13 the whole API (except auth, About, feedback) needs a login.
+    The row is added directly with a session cookie, which skips bcrypt and keeps tests fast."""
+    user = User(username="member", email="member@example.com", password_hash="unused")
+    db.add(user)
+    db.commit()
+    client.cookies.set(COOKIE_NAME, create_token(user.id))
+    return user
