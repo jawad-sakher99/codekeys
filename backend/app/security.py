@@ -153,5 +153,7 @@ def read_ticket(token: str, typ: str) -> dict | None:
         return None
     # login tokens and the two ticket types share the signing key: the type must match
     return payload if payload.get("typ") == typ else None
+
+
 # feedback messages per IP: enough for a person with a follow-up, too slow to flood the admin's inbox
 feedback_limiter = RateLimiter(limit=5, window=600)
