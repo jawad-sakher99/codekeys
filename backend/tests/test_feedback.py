@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Feedback, User
+from app.scripts.make_admin import make_admin
 from tests.test_admin import register
 
 SECRET_PHONE = "+962 79 123 4567"
@@ -82,3 +83,66 @@ def test_message_and_phone_never_reach_the_logs(client: TestClient, caplog):
     send(client, message="private words", phone="bad phone")  # the 422 path too
     assert "private words" not in caplog.text
     assert "4567" not in caplog.text
+
+
+ADMIN_ROUTES = [
+    ("GET", "/admin/feedback"),
+    ("GET", "/admin/feedback/unread-count"),
+    ("POST", "/admin/feedback/1/read"),
+    ("DELETE", "/admin/feedback/1"),
+]
+
+
+@pytest.mark.parametrize(("method", "path"), ADMIN_ROUTES)
+def test_admin_routes_refuse_guests_and_normal_users(client: TestClient, db: Session, method: str, path: str):
+    send(client, phone=SECRET_PHONE)
+    guest = client.request(method, path)
+    assert guest.status_code == 403
+    register(client)
+    user = client.request(method, path)
+    assert user.status_code == 403
+    assert SECRET_PHONE not in guest.text + user.text
+    assert db.scalar(select(Feedback.is_read)) is False  # nothing changed or deleted
+
+
+def as_admin(client: TestClient, db: Session) -> None:
+    register(client, "boss")
+    make_admin(db, "boss")
+
+
+def test_admin_lists_feedback_newest_first_with_username_or_guest(client: TestClient, db: Session):
+    send(client, message="from a guest", phone=SECRET_PHONE)
+    register(client)
+    send(client, message="from ada")
+    client.cookies.clear()
+    as_admin(client, db)
+    items = client.get("/admin/feedback").json()
+    assert [(i["message"], i["username"], i["phone"]) for i in items] == [
+        ("from ada", "ada", None),
+        ("from a guest", None, SECRET_PHONE),
+    ]
+    assert client.get("/admin/feedback/unread-count").json() == {"count": 2}
+
+
+def test_admin_marks_read_and_deletes(client: TestClient, db: Session):
+    send(client, message="one")
+    send(client, message="two")
+    as_admin(client, db)
+    first, second = client.get("/admin/feedback").json()
+    assert client.post(f"/admin/feedback/{first['id']}/read").status_code == 204
+    assert client.get("/admin/feedback/unread-count").json() == {"count": 1}
+    assert client.delete(f"/admin/feedback/{second['id']}").status_code == 204
+    assert [(i["message"], i["is_read"]) for i in client.get("/admin/feedback").json()] == [("two", True)]
+    assert client.get("/admin/feedback/unread-count").json() == {"count": 0}
+    assert client.delete(f"/admin/feedback/{second['id']}").status_code == 404
+    assert client.post("/admin/feedback/999999/read").status_code == 404
+
+
+def test_feedback_outlives_a_deleted_account(client: TestClient, db: Session):
+    register(client)
+    send(client)
+    db.delete(db.scalar(select(User).where(User.username == "ada")))
+    db.commit()
+    client.cookies.clear()
+    as_admin(client, db)
+    assert client.get("/admin/feedback").json()[0]["username"] is None

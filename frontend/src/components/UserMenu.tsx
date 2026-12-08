@@ -1,5 +1,38 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { getJson } from '../api'
+import { FEEDBACK_CHANGED } from '../pages/AdminFeedbackPage'
 import { useSession } from '../session'
+
+/** Admin only: link to the inbox with the unread count, refreshed after inbox actions and when the tab regains focus. */
+function FeedbackLink() {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    let current = true
+    const load = () =>
+      getJson<{ count: number }>('/admin/feedback/unread-count').then(
+        (r) => current && setCount(r.count),
+        () => {},
+      )
+    load()
+    window.addEventListener(FEEDBACK_CHANGED, load)
+    window.addEventListener('focus', load)
+    return () => {
+      current = false
+      window.removeEventListener(FEEDBACK_CHANGED, load)
+      window.removeEventListener('focus', load)
+    }
+  }, [])
+  return (
+    <Link to="/admin/feedback" className="text-muted hover:text-text"
+      aria-label={count > 0 ? `Feedback, ${count} unread` : undefined}>
+      Feedback{' '}
+      {count > 0 && (
+        <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-bg">{count}</span>
+      )}
+    </Link>
+  )
+}
 
 export default function UserMenu() {
   const { ready, user, logout } = useSession()
@@ -18,6 +51,7 @@ export default function UserMenu() {
   }
   return (
     <div className="flex items-center gap-4 text-sm whitespace-nowrap">
+      {user.is_admin && <FeedbackLink />}
       <span className="font-mono text-muted">{user.username}</span>
       <button type="button" onClick={() => logout().catch(() => {})} className="text-muted hover:text-text">
         Log out

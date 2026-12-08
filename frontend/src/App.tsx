@@ -2,6 +2,7 @@ import { Link, NavLink, Route, Routes } from 'react-router'
 import ApiStatus from './components/ApiStatus'
 import UserMenu from './components/UserMenu'
 import AboutPage from './pages/AboutPage'
+import AdminFeedbackPage from './pages/AdminFeedbackPage'
 import AuthPage from './pages/AuthPage'
 import LeaderboardPage from './pages/LeaderboardPage'
 import ProgressPage from './pages/ProgressPage'
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route

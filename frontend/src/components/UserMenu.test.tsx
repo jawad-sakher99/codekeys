@@ -25,3 +25,21 @@ test('a failed logout still shows the user as logged out', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
   expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument()
 })
+
+test('the admin sees the unread count', async () => {
+  mockApi({
+    '/auth/me': { id: 1, username: 'boss', email: 'b@example.com', is_admin: true },
+    '/progress': {},
+    '/admin/feedback/unread-count': { count: 3 },
+  })
+  renderPage(<UserMenu />, '/')
+  expect(await screen.findByRole('link', { name: 'Feedback, 3 unread' })).toBeInTheDocument()
+})
+
+test('a normal user has no feedback link', async () => {
+  const fetchMock = mockApi({ '/auth/me': { id: 1, username: 'ada', email: 'a@example.com', is_admin: false }, '/progress': {} })
+  renderPage(<UserMenu />, '/')
+  await screen.findByRole('button', { name: 'Log out' })
+  expect(screen.queryByRole('link', { name: /Feedback/ })).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/admin/'))).toBe(false)
+})

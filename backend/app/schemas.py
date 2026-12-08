@@ -194,3 +194,13 @@ class FeedbackIn(BaseModel):
     phone: Annotated[str | None, Field(default=None, max_length=32), AfterValidator(_phone)]
     # honeypot: hidden from people, so only bots fill it (see routers/feedback.py)
     website: Annotated[str, Field(default="", max_length=200)]
+
+
+class FeedbackOut(BaseModel):
+    id: int
+    message: str
+    phone: str | None
+    # None = sent by a guest (or by an account deleted since)
+    username: str | None
+    is_read: bool
+    created_at: datetime
