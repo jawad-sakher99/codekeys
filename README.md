@@ -25,6 +25,8 @@ The API is on Render's free plan, so the first request after a quiet period can 
   The progress page shows best WPM per language, an accuracy-over-time chart and your 10 most-missed keys.
 - **Leaderboard** per language: the best 60 s test per person at 90%+ accuracy. Only results the server has
   checked are ranked.
+- **About page and feedback**: the author's bio (editable in place by the admin) and a feedback form for guests
+  and users, with an optional phone number for a reply. The admin has an inbox with an unread badge.
 - **Accessible**: no keyboard trap, skip link, WCAG AA contrast, and axe-core reports no violations on any page.
   Phones and tablets without a keyboard see a clear message instead of a typing screen they cannot use.
 
@@ -102,6 +104,11 @@ sequenceDiagram
 - **Server-side checks**: lesson results must match the lesson's length and the lesson must be unlocked.
   Test results need a one-time run ticket bound to the user, and the server measures the time itself.
   Every token type carries a `typ` claim, so a test ticket can never be used as a login cookie.
+- **Admin role**: granted only by a command-line script (`python -m app.scripts.make_admin <username>`), never
+  through the API. Every admin route checks the role on the server (a router-level dependency) and answers 403
+  to guests and normal users. Feedback is send-only for everyone else: no endpoint lets a non-admin read it.
+- **Feedback form**: rate-limited per IP and site-wide, a hidden honeypot field drops bot posts, messages and phone
+  numbers are never logged, and all user text is rendered as plain text (no HTML), with `dir="auto"` per line.
 - **Database**: SQLAlchemy only (no string-built SQL). CHECK constraints back up the Pydantic limits.
 - **Web server**: a Content-Security-Policy (scripts only from the site itself), `X-Frame-Options: DENY`,
   `nosniff`. Containers run as non-root users. CI actions are pinned by commit SHA and kept up to date by Dependabot.
@@ -162,13 +169,14 @@ backend/
     main.py            FastAPI app, CSRF middleware, routers
     security.py        bcrypt, JWT (login, test tickets), rate limiter
     models.py          SQLAlchemy tables
-    routers/           auth, lessons, progress, typing_test, leaderboard
+    routers/           auth, lessons, progress, typing_test, leaderboard, about, feedback, admin
+    scripts/           make_admin (the only way to grant the admin role)
     seed/content/      the lessons, as JSON (one file per language)
   alembic/versions/    database migrations
   tests/               pytest, against a real PostgreSQL test database
 frontend/
   src/engine/          typing engine + metrics (pure TypeScript)
   src/components/      typing screen, timed test, results, chart
-  src/pages/           home, lessons, lesson, test, progress, leaderboard, auth
+  src/pages/           home, lessons, lesson, test, progress, leaderboard, auth, about, admin feedback
 docs/DEPLOY.md         deploy to Vercel + Render + Neon, step by step
 ```
