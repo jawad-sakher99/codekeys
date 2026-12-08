@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, leaderboard, lessons, progress, typing_test
+from app.routers import about, auth, leaderboard, lessons, progress, typing_test
 
 # in production (behind Vercel) the interactive docs and the schema are not published
 _public_docs = not get_settings().origin_secret
@@ -55,6 +55,7 @@ app.include_router(auth.router)
 app.include_router(progress.router)
 app.include_router(typing_test.router)
 app.include_router(leaderboard.router)
+app.include_router(about.router)
 
 
 @app.get("/health")

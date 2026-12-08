@@ -165,3 +165,12 @@ class LeaderboardOut(BaseModel):
     language: str
     entries: list[LeaderboardRow]  # top 20
     you: LeaderboardRow | None  # the logged-in user's row, also when outside the top 20
+
+
+class BioIn(BaseModel):
+    # plain text: React renders it as text (no HTML), so any characters are safe to store
+    bio: Annotated[str, StringConstraints(strip_whitespace=True, max_length=4000)]
+
+
+class BioOut(BaseModel):
+    bio: str

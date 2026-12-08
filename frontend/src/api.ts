@@ -65,9 +65,11 @@ export const getJson = <T>(path: string) => request<T>(path)
 
 /** State-changing call. The custom header is the CSRF guard: the API refuses any POST without it,
  * and another site cannot add it to a request without a CORS preflight that the API never accepts. */
-export const postJson = <T>(path: string, body?: unknown) =>
+export const postJson = <T>(path: string, body?: unknown) => sendJson<T>('POST', path, body)
+
+export const sendJson = <T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown) =>
   request<T>(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'codekeys' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })

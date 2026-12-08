@@ -106,3 +106,13 @@ class Attempt(Base):
     # id of the run ticket a test was saved with: unique, so one test run can be saved only once
     ticket_id: Mapped[str | None] = mapped_column(String(36), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SiteText(Base):
+    """Editable page text, one row per key (e.g. "bio" on the About page). Shown as plain text, never as HTML."""
+
+    __tablename__ = "site_texts"
+
+    key: Mapped[str] = mapped_column(String(32), primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

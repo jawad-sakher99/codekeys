@@ -27,3 +27,33 @@ def test_make_admin_unknown_user(db: Session):
 def test_script_needs_exactly_one_username(capsys):
     assert main([]) == 2
     assert "usage" in capsys.readouterr().err
+
+
+def admin(client: TestClient, db: Session) -> None:
+    register(client, "boss")
+    make_admin(db, "boss")
+
+
+def test_anyone_reads_the_bio_empty_at_first(client: TestClient):
+    assert client.get("/about").json() == {"bio": ""}
+
+
+def test_admin_edits_the_bio(client: TestClient, db: Session):
+    admin(client, db)
+    bio = "  مرحبا\n<b>not html</b>\nline 3  "
+    assert client.put("/about", json={"bio": bio}).json() == {"bio": bio.strip()}
+    assert client.put("/about", json={"bio": "second"}).status_code == 200  # updates the same row
+    client.cookies.clear()
+    assert client.get("/about").json() == {"bio": "second"}
+
+
+def test_bio_has_a_length_limit(client: TestClient, db: Session):
+    admin(client, db)
+    assert client.put("/about", json={"bio": "x" * 4001}).status_code == 422
+
+
+def test_guest_and_normal_user_cannot_edit_the_bio(client: TestClient):
+    assert client.put("/about", json={"bio": "hacked"}).status_code == 403  # guest
+    register(client)
+    assert client.put("/about", json={"bio": "hacked"}).status_code == 403  # normal user
+    assert client.get("/about").json() == {"bio": ""}
