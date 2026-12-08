@@ -1,4 +1,5 @@
-"""Leaderboard per language: best 60 s test per user, accuracy >= 90%, verified results only."""
+"""Leaderboard per language: best 60 s test per user, accuracy >= 90%, verified results only.
+Admins and blocked users are left out."""
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import Select, func, literal_column, select
@@ -27,6 +28,8 @@ def best_per_user(language_id: int) -> Select:
             Attempt.duration_ms == literal_column(str(RANKED_DURATION_MS)),
             Attempt.verified,
             Attempt.accuracy >= literal_column(str(MIN_ACCURACY)),
+            # admins and blocked users never rank (their results are still saved and on their Progress page)
+            Attempt.user_id.in_(select(User.id).where(~User.is_admin, ~User.is_blocked)),
         )
         .ext(distinct_on(Attempt.user_id))
         .order_by(Attempt.user_id, Attempt.wpm.desc(), Attempt.accuracy.desc(), Attempt.created_at)

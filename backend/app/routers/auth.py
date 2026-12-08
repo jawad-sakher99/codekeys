@@ -105,6 +105,9 @@ def login(body: LoginIn, request: Request, response: Response, db: DB) -> UserOu
     if not check_login(body.password, user.password_hash if user else None):
         # same message for unknown user and wrong password: do not reveal which accounts exist
         raise HTTPException(401, "Wrong username or password")
+    # after the password check: a guesser does not learn which accounts are blocked
+    if user.is_blocked:
+        raise HTTPException(403, "This account is blocked")
     auth_limiter.forget(account)
     return _start_session(response, user)
 

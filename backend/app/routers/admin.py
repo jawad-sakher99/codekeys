@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.deps import DB, admin_user
 from app.models import Attempt, Feedback, User
@@ -35,6 +35,7 @@ def list_feedback(db: DB) -> list[FeedbackOut]:
             message=f.message,
             phone=f.phone,
             username=username,
+            from_deleted_user=f.from_deleted_user,
             is_read=f.is_read,
             created_at=f.created_at,
         )
@@ -71,14 +72,22 @@ USERS_PAGE_SIZE = 50
 
 @router.get("/users")
 def list_users(db: DB, page: Annotated[int, Query(ge=1, le=100_000)] = 1) -> AdminUsersOut:
-    """Read-only list, newest sign-up first. Selects named columns only, so no secret can reach the answer."""
+    """Newest sign-up first. Selects named columns only, so no secret can reach the answer."""
     activity = (
         select(Attempt.user_id, func.count().label("attempts"), func.max(Attempt.created_at).label("last"))
         .group_by(Attempt.user_id)
         .subquery()
     )
     rows = db.execute(
-        select(User.username, User.created_at, User.is_admin, func.coalesce(activity.c.attempts, 0), activity.c.last)
+        select(
+            User.id,
+            User.username,
+            User.created_at,
+            User.is_admin,
+            User.is_blocked,
+            func.coalesce(activity.c.attempts, 0),
+            activity.c.last,
+        )
         .outerjoin(activity, activity.c.user_id == User.id)
         .order_by(User.created_at.desc(), User.id.desc())
         .limit(USERS_PAGE_SIZE)
@@ -89,7 +98,38 @@ def list_users(db: DB, page: Annotated[int, Query(ge=1, le=100_000)] = 1) -> Adm
         page=page,
         page_size=USERS_PAGE_SIZE,
         users=[
-            AdminUserOut(username=u, created_at=c, attempts=n, last_activity=last, is_admin=a)
-            for u, c, a, n, last in rows
+            AdminUserOut(id=i, username=u, created_at=c, attempts=n, last_activity=last, is_admin=a, is_blocked=b)
+            for i, u, c, a, b, n, last in rows
         ],
     )
+
+
+def _member(db: DB, user_id: int) -> User:
+    """A normal account an admin may moderate. Admins (the caller included) are never blocked or deleted here."""
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(404, "No such user")
+    if user.is_admin:
+        raise HTTPException(403, "Admins cannot be blocked or deleted")
+    return user
+
+
+@router.post("/users/{user_id}/block", status_code=status.HTTP_204_NO_CONTENT)
+def block_user(user_id: int, db: DB) -> None:
+    _member(db, user_id).is_blocked = True
+    db.commit()
+
+
+@router.post("/users/{user_id}/unblock", status_code=status.HTTP_204_NO_CONTENT)
+def unblock_user(user_id: int, db: DB) -> None:
+    _member(db, user_id).is_blocked = False
+    db.commit()
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(user_id: int, db: DB) -> None:
+    """Permanent. Attempts go with the account (ON DELETE CASCADE); feedback stays, marked "deleted user"."""
+    user = _member(db, user_id)
+    db.execute(update(Feedback).where(Feedback.user_id == user.id).values(from_deleted_user=True))
+    db.delete(user)
+    db.commit()

@@ -12,18 +12,27 @@ from app.security import COOKIE_NAME, user_id_from_token
 DB = Annotated[Session, Depends(get_db)]
 
 
-def optional_user(request: Request, db: DB) -> User | None:
+def _session_user(request: Request, db: DB) -> User | None:
+    """The user the login cookie points to (blocked or not), loaded fresh on every request."""
     token = request.cookies.get(COOKIE_NAME)
     user_id = user_id_from_token(token) if token else None
     return db.get(User, user_id) if user_id is not None else None
 
 
+def optional_user(user: Annotated[User | None, Depends(_session_user)]) -> User | None:
+    # a blocked account counts as a guest wherever a login is optional (e.g. sending feedback)
+    return None if user is None or user.is_blocked else user
+
+
 OptionalUser = Annotated[User | None, Depends(optional_user)]
 
 
-def current_user(user: Annotated[User | None, Depends(optional_user)]) -> User:
+def current_user(user: Annotated[User | None, Depends(_session_user)]) -> User:
     if user is None:
         raise HTTPException(401, "Not logged in")
+    # checked here, where every request loads its user, not only at login: a block works on the next request
+    if user.is_blocked:
+        raise HTTPException(401, "This account is blocked")
     return user
 
 

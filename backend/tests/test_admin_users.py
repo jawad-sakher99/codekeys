@@ -6,7 +6,7 @@ from app.routers.admin import USERS_PAGE_SIZE
 from tests.test_admin import admin, register
 from tests.test_progress import lessons, run  # noqa: F401 (lessons is a fixture)
 
-FIELDS = {"username", "created_at", "attempts", "last_activity", "is_admin"}
+FIELDS = {"id", "username", "created_at", "attempts", "last_activity", "is_admin", "is_blocked"}
 
 
 def test_lists_users_newest_first_with_activity_and_nothing_secret(client: TestClient, db: Session, lessons):  # noqa: F811

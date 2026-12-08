@@ -206,8 +206,9 @@ class FeedbackOut(BaseModel):
     id: int
     message: str
     phone: str | None
-    # None = sent by a guest (or by an account deleted since)
+    # None = sent by a guest, or by an account deleted since (then from_deleted_user is true)
     username: str | None
+    from_deleted_user: bool
     is_read: bool
     created_at: datetime
 
@@ -215,12 +216,14 @@ class FeedbackOut(BaseModel):
 class AdminUserOut(BaseModel):
     """One row of the admin's user list: activity only, never the email or the password hash."""
 
+    id: int
     username: str
     created_at: datetime
     attempts: int
     # time of the newest saved lesson or test; None = never saved one
     last_activity: datetime | None
     is_admin: bool
+    is_blocked: bool
 
 
 class AdminUsersOut(BaseModel):

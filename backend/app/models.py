@@ -65,6 +65,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(100))
     # granted only by the app.scripts.make_admin command, never through the API
     is_admin: Mapped[bool] = mapped_column(server_default=false())
+    # set by an admin: cannot log in, rejected on every request, hidden from the leaderboard; the name stays taken
+    is_blocked: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -129,7 +131,9 @@ class Feedback(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     message: Mapped[str] = mapped_column(Text)
     phone: Mapped[str | None] = mapped_column(String(32))
-    # a deleted account keeps its feedback, shown as from a guest
+    # a deleted account keeps its feedback (user_id becomes NULL); the admin's delete marks it so it reads
+    # "deleted user" instead of "guest"
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    from_deleted_user: Mapped[bool] = mapped_column(server_default=false())
     is_read: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
