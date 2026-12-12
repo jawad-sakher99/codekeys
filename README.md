@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/jawad-sakher99/codekeys/actions/workflows/ci.yml/badge.svg)](https://github.com/jawad-sakher99/codekeys/actions/workflows/ci.yml)
 
-A typing trainer for programmers. You practise typing real **Git & GitHub CLI**, **terminal**, **SQL** and
-**Python** code instead of English sentences, and after every line a one-line card explains what you just typed.
+A typing trainer for programmers. You practise typing real **Git & GitHub CLI**, **terminal**, **SQL**,
+**Python** and **C++** code instead of English sentences, and after every line a one-line card explains what you just typed.
 
 **Live demo:** https://codekeys-api-6ojh.onrender.com
 (backup mirror: https://codekeys-teal.vercel.app)
@@ -14,7 +14,7 @@ The site is on Render's free plan, so the first visit after a quiet period can t
 
 ## Features
 
-- **Progressive lessons**: 4 languages, 66 lessons, 625 lines. Levels go from symbols (`-m`, `|`, `::`) to
+- **Progressive lessons**: 5 languages, 74 lessons, 713 lines. Levels go from symbols (`-m`, `|`, `::`) to
   commands and full lines. A lesson unlocks when you pass the previous one with 90% accuracy, and you earn
   1 to 3 stars for accuracy.
 - **An explanation card after every line**: the timer pauses while you read it, so reading never lowers your WPM.

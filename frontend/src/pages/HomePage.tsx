@@ -14,7 +14,7 @@ export default function HomePage() {
     <section>
       <h1 className="max-w-2xl text-4xl sm:text-5xl font-semibold tracking-tight">Type real code. Learn what it does.</h1>
       <p className="mt-4 text-muted max-w-xl">
-        Short lessons of Git, terminal, SQL and Python. Every line you type comes with a one-line explanation.
+        Short lessons of Git, terminal, SQL, Python and C++. Every line you type comes with a one-line explanation.
       </p>
 
       {error && <p className="mt-10 text-error">{error}</p>}
