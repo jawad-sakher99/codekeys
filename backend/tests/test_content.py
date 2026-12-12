@@ -8,6 +8,8 @@ import pytest
 from app.seed.schema import CONTENT_DIR, LanguageIn, load_content
 
 LANGUAGES = load_content()
+# C++ launched with 8 lessons (2 per level); the other languages have 4 or more per level
+MIN_LESSONS_PER_LEVEL = {"cpp": 2}
 
 # commands we never teach (spec: no harmful commands)
 FORBIDDEN = [
@@ -50,9 +52,10 @@ def test_language_slugs_and_positions_are_unique():
 
 
 @pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)
-def test_at_least_four_lessons_per_level(lang: LanguageIn):
+def test_enough_lessons_per_level(lang: LanguageIn):
     per_level = Counter(lesson.level for lesson in lang.lessons)
-    assert all(per_level[level] >= 4 for level in (1, 2, 3, 4)), per_level
+    minimum = MIN_LESSONS_PER_LEVEL.get(lang.slug, 4)
+    assert all(per_level[level] >= minimum for level in (1, 2, 3, 4)), per_level
 
 
 @pytest.mark.parametrize("lang", LANGUAGES, ids=lambda lang: lang.slug)

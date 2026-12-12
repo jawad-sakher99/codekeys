@@ -44,6 +44,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
+      - name: g++ (the C++ content test compiles every lesson item)
+        run: g++ --version
       - name: Lint
         run: |
           ruff check .
