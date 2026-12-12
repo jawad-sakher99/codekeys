@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorText, useApi, type Lesson } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
-import KeyboardRequired from '../components/KeyboardRequired'
 import TypingScreen from '../components/TypingScreen'
 import type { Result } from '../engine/metrics'
 import { isUnlocked } from '../progress'
@@ -69,20 +68,18 @@ export default function LessonPage() {
   return (
     <section>
       <div className="max-w-3xl mx-auto mb-6">{back}</div>
-      <KeyboardRequired>
-        <TypingScreen
-          key={`${id}-${run}`}
-          title={lesson.title}
-          language={lesson.language}
-          items={lesson.items}
-          onFinish={(value) => {
-            setResult({ lessonId: id, value })
-            saveResult(lesson, value).catch((e) =>
-              setResult((r) => (r?.value === value ? { ...r, saveError: errorText(e) } : r)),
-            )
-          }}
-        />
-      </KeyboardRequired>
+      <TypingScreen
+        key={`${id}-${run}`}
+        title={lesson.title}
+        language={lesson.language}
+        items={lesson.items}
+        onFinish={(value) => {
+          setResult({ lessonId: id, value })
+          saveResult(lesson, value).catch((e) =>
+            setResult((r) => (r?.value === value ? { ...r, saveError: errorText(e) } : r)),
+          )
+        }}
+      />
     </section>
   )
 }

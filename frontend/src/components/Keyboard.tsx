@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { idForEvent, keyFor, ROWS } from '../lib/keyboard'
+import { charFor, idForEvent, keyFor, ROWS, sendKey } from '../lib/keyboard'
 
 /**
  * On-screen keyboard (decorative: the real keyboard does the typing). `next` is the character to type next,
@@ -7,6 +7,7 @@ import { idForEvent, keyFor, ROWS } from '../lib/keyboard'
  */
 export default function Keyboard({ next, fix }: { next: string | null; fix: boolean }) {
   const [pressed, setPressed] = useState<Set<string>>(new Set())
+  const [shift, setShift] = useState(false) // one-shot Shift for clicks
 
   useEffect(() => {
     const set = (down: boolean) => (e: KeyboardEvent) =>
@@ -37,16 +38,27 @@ export default function Keyboard({ next, fix }: { next: string | null; fix: bool
           {r.map((k) => {
             const isNext = need !== null && (need.key === k.id || (need.shift && k.id.startsWith('Shift')))
             return (
-              <kbd
+              <button
+                type="button"
+                tabIndex={-1}
                 key={k.id}
+                // a click types the key through the same keydown a physical key sends; no focus, so Space cannot re-click it
+                onPointerDown={(e) => {
+                  e.preventDefault()
+                  if (k.id.startsWith('Shift')) return setShift(!shift)
+                  const key = charFor(k.id, shift)
+                  if (key === null) return
+                  sendKey(key)
+                  setShift(false)
+                }}
                 data-key={k.id}
                 data-next={isNext || undefined}
                 data-pressed={pressed.has(k.id) || undefined}
                 style={{ flexGrow: k.w ?? 1, flexBasis: 0 }}
-                className="key grid h-6 sm:h-9 min-w-0 place-items-center rounded-md border border-border bg-surface-2 font-mono text-[9px] sm:text-xs text-muted data-[next=true]:border-accent data-[next=true]:bg-accent data-[next=true]:text-accent-fg data-[pressed=true]:translate-y-0.5 data-[pressed=true]:bg-accent-tint data-[pressed=true]:data-[next=true]:bg-accent"
+                className="key grid cursor-pointer h-6 sm:h-9 min-w-0 place-items-center rounded-md border border-border bg-surface-2 font-mono text-[9px] sm:text-xs text-muted data-[next=true]:border-accent data-[next=true]:bg-accent data-[next=true]:text-accent-fg data-[pressed=true]:translate-y-0.5 data-[pressed=true]:bg-accent-tint data-[pressed=true]:data-[next=true]:bg-accent"
               >
                 {k.label}
-              </kbd>
+              </button>
             )
           })}
         </div>

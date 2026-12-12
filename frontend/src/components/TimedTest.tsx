@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { backspace, createEngine, isComplete, isNavigating, toEngineKey, typeKey, wantsTab, type EngineState } from '../engine/engine'
 import { summarize, type Result } from '../engine/metrics'
+import { useTouchOnly } from '../lib/prefs'
 import EditorWindow, { MissedKeys, Stat } from './EditorWindow'
 
 /** WPM over the first second or two is meaningless, so it shows a dash. */
@@ -10,6 +11,8 @@ interface Props {
   items: string[]
   language: string
   durationMs: number
+  /** shown at the top of the phone layout (the page's own controls are behind the full-screen view) */
+  controls?: ReactNode
   /** Called on the first key: the moment the clock starts. */
   onStart?: () => void
   onFinish: (result: Result) => void
@@ -19,12 +22,13 @@ interface Props {
  * A timed test: the clock starts on the first key and never pauses. Each line ends with Enter, which
  * moves straight to the next line (no explanation cards). When time is up, whatever was typed counts.
  */
-export default function TimedTest({ items, language, durationMs, onStart, onFinish }: Props) {
+export default function TimedTest({ items, language, durationMs, controls, onStart, onFinish }: Props) {
   const [engines, setEngines] = useState<EngineState[]>(() => items.map((t) => createEngine(`${t}\n`)))
   const [index, setIndex] = useState(0)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState(0)
   const finished = useRef(false)
+  const touch = useTouchOnly()
 
   const timeUp = startedAt !== null && now - startedAt >= durationMs
 
@@ -83,6 +87,8 @@ export default function TimedTest({ items, language, durationMs, onStart, onFini
     <section className="w-full max-w-3xl mx-auto">
       <EditorWindow
         language={language}
+        mobile={touch}
+        controls={controls}
         state={engines[index]}
         status={
           <dl className="flex flex-wrap gap-x-5 gap-y-1">

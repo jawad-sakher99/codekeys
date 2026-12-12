@@ -2,9 +2,9 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { errorText, postJson, useApi, type Language } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
-import KeyboardRequired from '../components/KeyboardRequired'
 import TimedTest from '../components/TimedTest'
 import type { Result } from '../engine/metrics'
+import { useTouchOnly } from '../lib/prefs'
 import { useSession } from '../session'
 
 interface Test {
@@ -25,6 +25,7 @@ export default function TestPage() {
   const lang = params.get('lang') ?? 'git'
   const seconds = params.get('s') === '30' ? 30 : 60
   const { ready, user } = useSession()
+  const touch = useTouchOnly()
   const { data: languages } = useApi<Language[]>('/languages')
   // `run` is part of the path only to fetch fresh items and a fresh ticket for every new test
   const [run, setRun] = useState(0)
@@ -80,27 +81,32 @@ export default function TestPage() {
     }
   }
 
+  const typing = test && ready && result?.run !== run
+  const controls = (
+    <div className={touch ? 'flex items-center gap-4 overflow-x-auto' : 'max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-4'}>
+      <div className={`flex gap-2 ${touch ? '' : 'flex-wrap'}`} role="group" aria-label="Language">
+        {(languages ?? []).map((l) => (
+          <button key={l.slug} type="button" aria-pressed={l.slug === lang} className={`${pill(l.slug === lang)} shrink-0`}
+            onClick={() => choose({ lang: l.slug })}>
+            {l.name}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2 shrink-0" role="group" aria-label="Duration">
+        {[30, 60].map((s) => (
+          <button key={s} type="button" aria-pressed={s === seconds} className={pill(s === seconds)}
+            onClick={() => choose({ s })}>
+            {s}s
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   return (
     <section>
       <h1 className="sr-only">Typing test</h1>
-      <div className="max-w-3xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Language">
-          {(languages ?? []).map((l) => (
-            <button key={l.slug} type="button" aria-pressed={l.slug === lang} className={pill(l.slug === lang)}
-              onClick={() => choose({ lang: l.slug })}>
-              {l.name}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2" role="group" aria-label="Duration">
-          {[30, 60].map((s) => (
-            <button key={s} type="button" aria-pressed={s === seconds} className={pill(s === seconds)}
-              onClick={() => choose({ s })}>
-              {s}s
-            </button>
-          ))}
-        </div>
-      </div>
+      {!(touch && typing) && controls}
 
       {error && <p className="text-error">{error}</p>}
       {/* wait for the session too: a test started before we know who is logged in would get no run ticket */}
@@ -116,9 +122,7 @@ export default function TestPage() {
       ) : (
         test &&
         ready && (
-          <KeyboardRequired>
-            <TimedTest language={lang} key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
-          </KeyboardRequired>
+          <TimedTest language={lang} controls={controls} key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
         )
       )}
     </section>

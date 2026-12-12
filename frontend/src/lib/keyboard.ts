@@ -47,3 +47,18 @@ export function idForEvent(e: KeyboardEvent): string {
   if (e.key === 'Shift') return e.location === 2 ? 'ShiftRight' : 'ShiftLeft'
   return e.key.length === 1 ? (SHIFT_TO_BASE[e.key] ?? e.key.toLowerCase()) : e.key
 }
+
+/** Tapping a drawn key goes through the same door as a physical key: the typing screens listen for keydown on window. */
+export function sendKey(key: string) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+}
+
+const BASE_TO_SHIFT = Object.fromEntries(Object.entries(SHIFT_TO_BASE).map(([shifted, base]) => [base, shifted]))
+
+/** The `key` a click on the drawn desktop key `id` sends, with one-shot Shift armed or not. null = not a typing key. */
+export function charFor(id: string, shift: boolean): string | null {
+  if (id.startsWith('Shift') || id === 'CapsLock') return null
+  if (id.length > 1) return id // Backspace, Enter, Tab
+  if (id >= 'a' && id <= 'z') return shift ? id.toUpperCase() : id
+  return shift ? (BASE_TO_SHIFT[id] ?? id) : id
+}

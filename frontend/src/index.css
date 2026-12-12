@@ -132,6 +132,14 @@
   .key {
     transition: transform 70ms; /* colours switch at once: a fade would pass through unreadable pairs */
   }
+  /* phone keys: no double-tap zoom, no selection or callout on a long press */
+  .touch-keys {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   .bar {
     transition: width 300ms ease-out;
   }

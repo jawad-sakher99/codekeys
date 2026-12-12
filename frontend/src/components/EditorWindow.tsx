@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { caret, charStatuses, type EngineState } from '../engine/engine'
 import { fileName, highlight, type Tok } from '../lib/syntax'
-import { keyFor } from '../lib/keyboard'
+import { keyFor, sendKey } from '../lib/keyboard'
 import Icon from './Icon'
 import Keyboard from './Keyboard'
+import TouchKeyboard from './TouchKeyboard'
 import { useKeyboardVisible } from '../lib/prefs'
 
 const tokClass: Record<NonNullable<Tok>, string> = {
@@ -62,17 +63,51 @@ interface Props {
   status: ReactNode
   /** explanation card etc. shown between the editor and the keyboard */
   children?: ReactNode
+  /** phone layout: the whole screen, code on top, touch keyboard at the bottom */
+  mobile?: boolean
+  /** shown in the phone top bar (e.g. the test's language and length pills) */
+  controls?: ReactNode
 }
 
 /** File tab + code + status bar, with the explanation slot and the (hideable) keyboard under it. */
-export default function EditorWindow({ language, state, status, children }: Props) {
+export default function EditorWindow({ language, state, status, children, mobile = false, controls }: Props) {
   const [showKeys, toggleKeys] = useKeyboardVisible()
+  useEffect(() => {
+    if (!mobile) return
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden' // the page behind the full-screen typing view must not scroll
+    return () => {
+      document.body.style.overflow = before
+    }
+  }, [mobile])
   const at = caret(state)
   const wrong = state.entries.some((e, i) => e.ch !== state.target[i])
   const done = at >= state.target.length && !wrong
   const next = done || wrong ? null : (state.target[at] ?? null)
   // a character the board cannot show (not on a US layout) lights nothing
   const lit = next !== null && keyFor(next) ? next : null
+  if (mobile)
+    return (
+      <div className="fixed inset-0 z-30 flex h-dvh flex-col bg-bg">
+        <div className="flex items-center border-b border-border pr-1">
+          <button type="button" onClick={() => window.history.back()} aria-label="Back" className="grid size-11 place-items-center text-muted">
+            <Icon name="back" size={22} />
+          </button>
+          <span className="flex-1 truncate font-mono text-sm">{fileName(language)}</span>
+          <button type="button" onClick={() => sendKey('Escape')} className="min-h-11 px-3 text-sm text-muted">
+            Restart
+          </button>
+        </div>
+        {controls && <div className="border-b border-border px-2 py-1">{controls}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+          <CodeView state={state} language={language} />
+        </div>
+        {/* the explanation sits between the code and the keyboard, so it never pushes the keyboard off screen */}
+        {children && <div className="max-h-[35%] shrink-0 overflow-y-auto px-2 py-1 empty:hidden">{children}</div>}
+        <div className="border-t border-border bg-bg px-3 py-1.5 font-mono text-xs text-muted">{status}</div>
+        <TouchKeyboard next={done || wrong ? null : (state.target[at] ?? null)} fix={wrong} />
+      </div>
+    )
   return (
     <div>
       <div className="overflow-hidden rounded-xl border border-border bg-surface">

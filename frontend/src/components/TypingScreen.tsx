@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { backspace, createEngine, isComplete, isNavigating, toEngineKey, typeKey, wantsTab, type EngineState } from '../engine/engine'
 import { elapsed, newStopwatch, pauseWatch, startWatch, summarize, type Result } from '../engine/metrics'
 import type { Item } from '../api'
+import { useTouchOnly } from '../lib/prefs'
 import EditorWindow, { MissedKeys, Stat } from './EditorWindow'
 
 type Phase = 'typing' | 'explain'
@@ -28,6 +29,7 @@ export default function TypingScreen({ title, language, items, onFinish }: Props
   const [phase, setPhase] = useState<Phase>('typing')
   const [watch, setWatch] = useState(newStopwatch)
   const [now, setNow] = useState(() => performance.now())
+  const touch = useTouchOnly()
 
   const restart = useCallback(() => {
     setEngines(fresh(items))
@@ -92,6 +94,7 @@ export default function TypingScreen({ title, language, items, onFinish }: Props
       <h1 className="mb-3 text-lg font-semibold">{title}</h1>
       <EditorWindow
         language={language}
+        mobile={touch}
         state={engines[index]}
         status={
           <dl className="flex flex-wrap gap-x-5 gap-y-1">
@@ -111,12 +114,12 @@ export default function TypingScreen({ title, language, items, onFinish }: Props
           </dl>
         }
       >
-        <div aria-live="polite" className={phase === 'explain' ? 'mt-4' : undefined}>
+        <div aria-live="polite" className={phase === 'explain' && !touch ? 'mt-4' : undefined}>
           {phase === 'explain' && (
             <div className="rounded-lg border border-border bg-accent-tint px-5 py-4">
               <p className="text-text">{items[index].explanation}</p>
               <p className="mt-2 text-sm text-text">
-                Timer paused · press <kbd className="font-mono font-semibold">Enter ↵</kbd> to continue
+                Timer paused · {touch ? 'tap' : 'press'} <kbd className="font-mono font-semibold">Enter ↵</kbd> to continue
               </p>
             </div>
           )}

@@ -41,3 +41,17 @@ export function useKeyboardVisible(): [boolean, () => void] {
   }, [visible])
   return [visible, toggle]
 }
+
+/**
+ * A finger is the only pointer (phones, most tablets): the typing screens then draw a phone-style keyboard.
+ * Decided once per page load. A physical keyboard still works on such a device: it types through the same keydown.
+ */
+export const isTouchOnly = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(pointer: coarse)').matches &&
+  !window.matchMedia('(any-pointer: fine)').matches
+
+export function useTouchOnly(): boolean {
+  const [touch] = useState(isTouchOnly)
+  return touch
+}

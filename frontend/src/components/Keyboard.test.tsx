@@ -5,6 +5,7 @@ import Keyboard from './Keyboard'
 import EditorWindow from './EditorWindow'
 import { createEngine, typeKey } from '../engine/engine'
 
+const press = (id: string) => fireEvent.pointerDown(document.querySelector(`[data-key="${id}"]`)!)
 const lit = () => [...document.querySelectorAll('[data-next]')].map((k) => k.getAttribute('data-key'))
 
 beforeEach(() => localStorage.clear())
@@ -49,4 +50,18 @@ test('the editor shows the file tab, and the keyboard can be hidden (saved per b
   render(<EditorWindow language="cpp" state={state} status={null} />)
   expect(screen.queryByTestId('keyboard')).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Show keyboard/ })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('on desktop a click on the drawn keyboard types like a physical key (Shift is one-shot)', () => {
+  const keys: string[] = []
+  const listen = (e: KeyboardEvent) => keys.push(e.key)
+  window.addEventListener('keydown', listen)
+  render(<Keyboard next="a" fix={false} />)
+  press('g')
+  press('ShiftLeft')
+  press(',')
+  press(',')
+  press('Enter')
+  window.removeEventListener('keydown', listen)
+  expect(keys).toEqual(['g', '<', ',', 'Enter'])
 })
