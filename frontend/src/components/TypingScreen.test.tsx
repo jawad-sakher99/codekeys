@@ -21,7 +21,7 @@ const items = [
 
 test('explanation shows after each item and its time does not count', () => {
   const onFinish = vi.fn<(r: Result) => void>()
-  render(<TypingScreen title="Test" items={items} onFinish={onFinish} />)
+  render(<TypingScreen language="git" title="Test" items={items} onFinish={onFinish} />)
 
   typeText('a')
   t = 1000
@@ -47,7 +47,7 @@ test('explanation shows after each item and its time does not count', () => {
 
 test('typos count, Backspace fixes them, Esc restarts', () => {
   const onFinish = vi.fn()
-  render(<TypingScreen title="Test" items={items} onFinish={onFinish} />)
+  render(<TypingScreen language="git" title="Test" items={items} onFinish={onFinish} />)
   typeText('ax')
   expect(screen.queryByText('First explanation.')).not.toBeInTheDocument()
   press('Backspace')
@@ -61,7 +61,7 @@ test('typos count, Backspace fixes them, Esc restarts', () => {
 })
 
 test('keys with Ctrl are ignored', () => {
-  render(<TypingScreen title="Test" items={items} onFinish={vi.fn()} />)
+  render(<TypingScreen language="git" title="Test" items={items} onFinish={vi.fn()} />)
   act(() => void fireEvent.keyDown(window, { key: 'a', ctrlKey: true }))
   typeText('ab')
   expect(screen.getByText('First explanation.')).toBeInTheDocument()
@@ -71,7 +71,7 @@ test('keyboard users are never trapped: Tab outside indentation and keys on a fo
   render(
     <>
       <a href="/elsewhere">Elsewhere</a>
-      <TypingScreen title="Test" items={items} onFinish={vi.fn()} />
+      <TypingScreen language="git" title="Test" items={items} onFinish={vi.fn()} />
     </>,
   )
   const before = typed()
@@ -86,4 +86,13 @@ test('keyboard users are never trapped: Tab outside indentation and keys on a fo
   // a printable key goes back to typing
   act(() => void fireEvent.keyDown(link, { key: 'a' }))
   expect(document.activeElement).not.toBe(link)
+})
+
+test('wpm shows a dash for the first 2 seconds, then the real number', () => {
+  render(<TypingScreen language="git" title="Test" items={[{ text: 'abcdefghij', explanation: 'x' }]} onFinish={vi.fn()} />)
+  typeText('abc')
+  expect(screen.getByText('—')).toBeInTheDocument()
+  t = 2500
+  typeText('d')
+  expect(screen.queryByText('—')).not.toBeInTheDocument()
 })

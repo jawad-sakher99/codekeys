@@ -4,12 +4,12 @@ import PlainText from '../components/PlainText'
 import { useSession } from '../session'
 
 const field = 'mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-text focus:border-accent'
-const button = 'rounded-md bg-accent px-4 py-2 font-semibold text-bg disabled:opacity-60'
+const button = 'rounded-md bg-accent px-4 py-2 font-semibold text-accent-fg disabled:opacity-60'
 const secondary = 'rounded-md border border-border px-4 py-2 text-muted hover:text-text'
 
 /** The owner's bio: plain text (React escapes it, so no HTML runs), line breaks kept, direction from the text.
  * Also shown on the login and register pages: one source (GET /about), so an edit here shows there too. */
-export function Bio() {
+export function Bio({ quiet = false }: { quiet?: boolean } = {}) {
   const { user } = useSession()
   const loaded = useApi<{ bio: string }>('/about')
   const [saved, setSaved] = useState<string | null>(null)
@@ -32,8 +32,9 @@ export function Bio() {
     }
   }
 
-  if (loaded.error) return <p className="mt-4 text-error">{loaded.error}</p>
-  if (bio === undefined) return <p className="mt-4 text-muted">Loading…</p>
+  // on the login pages a failed bio is not worth an error box: nobody has done anything yet
+  if (loaded.error) return quiet ? null : <p className="mt-4 text-error">{loaded.error}</p>
+  if (bio === undefined) return quiet ? null : <p className="mt-4 text-muted">Loading…</p>
   if (editing) {
     return (
       <form onSubmit={save} className="mt-4 space-y-3">

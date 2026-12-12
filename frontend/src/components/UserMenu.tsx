@@ -28,11 +28,11 @@ function FeedbackLink() {
     }
   }, [])
   return (
-    <Link to="/admin/feedback" className="text-muted hover:text-text"
+    <Link to="/admin/feedback" className="inline-flex min-h-11 items-center text-muted hover:text-text"
       aria-label={count > 0 ? `Feedback, ${count} unread` : undefined}>
       Feedback{' '}
       {count > 0 && (
-        <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-bg">{count}</span>
+        <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-accent-fg">{count}</span>
       )}
     </Link>
   )
@@ -44,10 +44,10 @@ export default function UserMenu() {
   if (!user) {
     return (
       <nav aria-label="Account" className="flex items-center gap-4 text-sm whitespace-nowrap">
-        <Link to="/login" className="text-muted hover:text-text">
+        <Link to="/login" className="inline-flex min-h-11 items-center text-muted hover:text-text">
           Log in
         </Link>
-        <Link to="/register" className="rounded-md border border-accent px-3 py-1 text-accent hover:bg-accent hover:text-bg">
+        <Link to="/register" className="inline-flex min-h-11 items-center rounded-md border border-accent px-3 text-accent hover:bg-accent hover:text-accent-fg">
           Sign up
         </Link>
       </nav>
@@ -58,13 +58,13 @@ export default function UserMenu() {
       {user.is_admin && (
         <>
           <FeedbackLink />
-          <Link to="/admin/users" className="text-muted hover:text-text">
+          <Link to="/admin/users" className="inline-flex min-h-11 items-center text-muted hover:text-text">
             Users
           </Link>
         </>
       )}
       <span className="font-mono text-muted">{user.username}</span>
-      <button type="button" onClick={() => logout().catch(() => {})} className="text-muted hover:text-text">
+      <button type="button" onClick={() => logout().catch(() => {})} className="inline-flex min-h-11 items-center text-muted hover:text-text">
         Log out
       </button>
     </div>

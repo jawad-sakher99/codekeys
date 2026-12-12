@@ -145,7 +145,15 @@ def test_stats_use_verified_attempts_only(client: TestClient, db: Session, lesso
 
     stats = client.get("/stats").json()
     assert stats["languages"] == [
-        {"slug": "git", "name": "Git", "lesson_count": 3, "lessons_passed": 3, "best_wpm": 24, "tests_taken": 0}
+        {
+            "slug": "git",
+            "name": "Git",
+            "lesson_count": 3,
+            "lessons_passed": 3,
+            "best_wpm": 24,
+            "tests_taken": 0,
+            "best_test_wpm": None,
+        }
     ]
     assert [(p["wpm"], p["accuracy"], p["mode"]) for p in stats["history"]] == [
         (16, 96.5, "lesson"),
@@ -160,3 +168,59 @@ def test_stats_empty_state_and_login_required(client: TestClient, lessons, user)
     assert stats["languages"][0]["best_wpm"] is None
     client.post("/auth/logout")
     assert client.get("/stats").status_code == 401
+
+
+def test_streak_length_counts_consecutive_days_ending_today_or_yesterday():
+    from datetime import date
+
+    from app.routers.progress import streak_length
+
+    d = date(2026, 12, 10)
+    assert streak_length(set(), d) == 0
+    assert streak_length({d}, d) == 1
+    assert streak_length({date(2026, 12, 9), date(2026, 12, 8), date(2026, 12, 6)}, d) == 2  # yesterday still counts
+    assert streak_length({d, date(2026, 12, 9), date(2026, 12, 7)}, d) == 2  # a gap ends it
+    assert streak_length({date(2026, 12, 8)}, d) == 0  # two days ago: broken
+
+
+def test_stats_best_60s_test_and_streak_in_the_users_time_zone(client: TestClient, db: Session, lessons, user):
+    from datetime import UTC, datetime, timedelta
+
+    git1 = db.get(Lesson, lessons["git-1"])
+    user_id = db.scalar(select(Attempt.user_id).limit(1)) or user_id_of(db)
+
+    def attempt(created_at: datetime, mode: str, wpm: int, duration_ms: int | None):
+        db.add(
+            Attempt(
+                user_id=user_id,
+                lesson_id=None if mode == "test" else git1.id,
+                language_id=git1.language_id,
+                mode=mode,
+                wpm=wpm,
+                accuracy=99,
+                duration_ms=duration_ms,
+                verified=True,
+                created_at=created_at,
+            )
+        )
+
+    now = datetime.now(UTC)
+    attempt(now, "test", 55, 60_000)
+    attempt(now, "test", 70, 30_000)  # a 30 s test never counts as the 60 s best
+    attempt(now - timedelta(days=1), "test", 61, 60_000)
+    attempt(now - timedelta(days=2), "lesson", 30, 40_000)
+    attempt(now - timedelta(days=4), "lesson", 30, 40_000)  # gap: not part of the streak
+    db.commit()
+
+    stats = client.get("/stats").json()
+    assert stats["languages"][0]["best_test_wpm"] == 61
+    assert stats["streak_days"] == 3
+    # far-east zone: still a valid streak, computed on that zone's calendar days
+    assert client.get("/stats", params={"tz": "Pacific/Kiritimati"}).json()["streak_days"] >= 1
+    assert client.get("/stats", params={"tz": "Not/AZone"}).status_code == 422
+
+
+def user_id_of(db: Session) -> int:
+    from app.models import User
+
+    return db.scalars(select(User.id)).first()

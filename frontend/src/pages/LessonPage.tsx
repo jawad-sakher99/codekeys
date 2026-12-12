@@ -73,6 +73,7 @@ export default function LessonPage() {
         <TypingScreen
           key={`${id}-${run}`}
           title={lesson.title}
+          language={lesson.language}
           items={lesson.items}
           onFinish={(value) => {
             setResult({ lessonId: id, value })

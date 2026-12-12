@@ -1,6 +1,7 @@
 import { Link, NavLink, Route, Routes } from 'react-router'
 import ApiStatus from './components/ApiStatus'
 import RequireAuth from './components/RequireAuth'
+import ThemeToggle from './components/ThemeToggle'
 import UserMenu from './components/UserMenu'
 import AboutPage from './pages/AboutPage'
 import AdminFeedbackPage from './pages/AdminFeedbackPage'
@@ -28,7 +29,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* first Tab stop: jump past the header straight to the page */}
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 rounded-md bg-surface-2 px-3 py-2 text-sm">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 rounded-md bg-surface-2 px-3 py-2 text-sm text-text">
         Skip to content
       </a>
       <header className="border-b border-border">
@@ -39,12 +40,15 @@ export default function App() {
           </Link>
           <nav aria-label="Main" className="order-last sm:order-none w-full sm:w-auto flex items-center gap-5 text-sm">
             {nav.map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-accent' : 'text-muted hover:text-text')}>
+              <NavLink key={to} to={to} className={({ isActive }) => `inline-flex min-h-11 items-center border-b-2 ${isActive ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'}`}>
                 {label}
               </NavLink>
             ))}
           </nav>
-          <UserMenu />
+          <div className="flex items-center gap-3">
+            <UserMenu />
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main id="main" tabIndex={-1} className="focus-visible:outline-none flex-1 mx-auto max-w-5xl w-full px-4 sm:px-6 py-8 sm:py-12">

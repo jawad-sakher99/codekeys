@@ -2,15 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { backspace, createEngine, isComplete, isNavigating, toEngineKey, typeKey, wantsTab, type EngineState } from '../engine/engine'
 import { elapsed, newStopwatch, pauseWatch, startWatch, summarize, type Result } from '../engine/metrics'
 import type { Item } from '../api'
-import CodeView from './CodeView'
+import EditorWindow, { MissedKeys, Stat } from './EditorWindow'
 
 type Phase = 'typing' | 'explain'
 
 interface Props {
   title: string
+  language: string
   items: Item[]
   onFinish: (result: Result) => void
 }
+
+/** WPM over the first second or two is meaningless (one fast key looks like 300 wpm), so it shows a dash. */
+const MIN_WPM_MS = 2000
 
 const fresh = (items: Item[]) => items.map((it) => createEngine(it.text))
 
@@ -18,7 +22,7 @@ const fresh = (items: Item[]) => items.map((it) => createEngine(it.text))
  * Runs one lesson: type each item, read its explanation, press Enter for the next.
  * The stopwatch is paused while the explanation shows, so that time never counts toward WPM.
  */
-export default function TypingScreen({ title, items, onFinish }: Props) {
+export default function TypingScreen({ title, language, items, onFinish }: Props) {
   const [engines, setEngines] = useState<EngineState[]>(() => fresh(items))
   const [index, setIndex] = useState(0)
   const [phase, setPhase] = useState<Phase>('typing')
@@ -85,44 +89,39 @@ export default function TypingScreen({ title, items, onFinish }: Props) {
 
   return (
     <section className="w-full max-w-3xl mx-auto">
-      <div className="flex items-baseline justify-between gap-4 mb-4 text-sm">
-        <h1 className="font-semibold text-text">{title}</h1>
-        <dl className="flex gap-5 font-mono text-muted">
-          <div className="flex gap-1.5">
-            <dt>item</dt>
-            <dd className="text-text">
-              {index + 1}/{items.length}
-            </dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt>wpm</dt>
-            <dd className="text-accent">{live.wpm}</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt>acc</dt>
-            <dd className="text-text">{live.accuracy}%</dd>
-          </div>
-          <div className="flex gap-1.5">
-            <dt>time</dt>
-            <dd className="text-text">
-              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <CodeView state={engines[index]} />
-
-      <div aria-live="polite" className="min-h-28 mt-4">
-        {phase === 'explain' && (
-          <div className="border border-border border-l-4 border-l-info bg-surface rounded-lg px-5 py-4">
-            <p className="text-text">{items[index].explanation}</p>
-            <p className="mt-2 text-sm text-muted">
-              Timer paused · press <kbd className="font-mono text-info">Enter ↵</kbd> to continue
-            </p>
-          </div>
-        )}
-      </div>
+      <h1 className="mb-3 text-lg font-semibold">{title}</h1>
+      <EditorWindow
+        language={language}
+        state={engines[index]}
+        status={
+          <dl className="flex flex-wrap gap-x-5 gap-y-1">
+            <Stat label="wpm" value={live.timeMs < MIN_WPM_MS ? '—' : live.wpm} accent />
+            <Stat label="acc" value={`${live.accuracy}%`} />
+            <Stat
+              label="time"
+              value={`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}
+            />
+            <MissedKeys missed={live.missedKeys} />
+            <div className="ml-auto flex gap-1.5">
+              <dt>line</dt>
+              <dd className="text-text">
+                {index + 1}/{items.length}
+              </dd>
+            </div>
+          </dl>
+        }
+      >
+        <div aria-live="polite" className={phase === 'explain' ? 'mt-4' : undefined}>
+          {phase === 'explain' && (
+            <div className="rounded-lg border border-border bg-accent-tint px-5 py-4">
+              <p className="text-text">{items[index].explanation}</p>
+              <p className="mt-2 text-sm text-text">
+                Timer paused · press <kbd className="font-mono font-semibold">Enter ↵</kbd> to continue
+              </p>
+            </div>
+          )}
+        </div>
+      </EditorWindow>
 
       <p className="mt-6 text-center text-xs text-muted">
         {watch.startedAt === null && phase === 'typing' && index === 0 && engines[0].entries.length === 0

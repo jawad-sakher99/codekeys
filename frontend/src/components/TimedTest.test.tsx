@@ -10,7 +10,7 @@ const typeText = (text: string) => [...text].forEach(press)
 
 test('Enter moves straight to the next line, and time-up ends the test with what was typed', () => {
   const onFinish = vi.fn()
-  render(<TimedTest items={['ab', 'cd', 'ef']} durationMs={30_000} onFinish={onFinish} />)
+  render(<TimedTest language="git" items={['ab', 'cd', 'ef']} durationMs={30_000} onFinish={onFinish} />)
   expect(screen.getByText(/Start typing to begin/)).toBeInTheDocument()
 
   typeText('ab')
@@ -35,7 +35,7 @@ test('Enter moves straight to the next line, and time-up ends the test with what
 
 test('the clock does not start before the first key', () => {
   const onFinish = vi.fn()
-  render(<TimedTest items={['ab']} durationMs={30_000} onFinish={onFinish} />)
+  render(<TimedTest language="git" items={['ab']} durationMs={30_000} onFinish={onFinish} />)
   act(() => void vi.advanceTimersByTime(60_000))
   expect(onFinish).not.toHaveBeenCalled()
   expect(screen.getByLabelText('30 seconds left')).toBeInTheDocument()
@@ -46,7 +46,7 @@ test('a key in the gap after time is up (before the next tick) ends the test and
   vi.useFakeTimers({ toFake: ['performance'] }) // the 100 ms tick never fires here: only keys move the clock
   const onFinish = vi.fn()
   const onStart = vi.fn()
-  render(<TimedTest items={['ab']} durationMs={30_000} onStart={onStart} onFinish={onFinish} />)
+  render(<TimedTest language="git" items={['ab']} durationMs={30_000} onStart={onStart} onFinish={onFinish} />)
   press('a')
   expect(onStart).toHaveBeenCalledTimes(1)
   act(() => void vi.advanceTimersByTime(30_050))

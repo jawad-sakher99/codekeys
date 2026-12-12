@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import Icon from './Icon'
 
 /** A finger is the only pointer: no mouse or trackpad anywhere (phones, most tablets). */
 const isTouchOnly = () =>
@@ -17,9 +18,7 @@ export default function KeyboardRequired({ children }: { children: ReactNode }) 
   if (hasKeyboard) return children
   return (
     <section className="mx-auto max-w-md rounded-lg border border-border bg-surface px-6 py-10 text-center">
-      <p className="font-mono text-3xl text-accent" aria-hidden="true">
-        ⌨
-      </p>
+      <Icon name="keyboard" size={40} className="mx-auto text-accent" />
       <h1 className="mt-4 text-xl font-semibold">CodeKeys needs a physical keyboard</h1>
       <p className="mt-2 text-sm text-muted">
         You type real code here, symbols and all. Open CodeKeys on a computer, or connect a keyboard.

@@ -27,8 +27,8 @@ function Intro() {
         Type real Git, terminal, SQL and Python code, and read a one-line explanation of every line you type.
         Lessons open step by step; timed tests, your progress over time and a leaderboard come with it.
       </p>
-      <img src={preview} width={1100} height={520}
-        alt="A CodeKeys lesson: the line git init is being typed, with its explanation below it"
+      <img src={preview} width={1568} height={1096}
+        alt="A CodeKeys lesson in the dark theme: the line git commit -m is typed in a code editor, with its explanation and an on-screen keyboard below"
         className="mt-6 h-auto w-full rounded-md border border-border" />
       <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         <Link to="/about" className={link}>About and feedback</Link>
@@ -122,7 +122,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </p>
             )}
             <button type="submit" disabled={busy}
-              className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-bg disabled:opacity-60">
+              className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-fg disabled:opacity-60">
               {isRegister ? 'Sign up' : 'Log in'}
             </button>
           </form>
@@ -137,7 +137,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <section aria-labelledby="about-title" className="mt-12 max-w-2xl border-t border-border pt-8">
         <h2 id="about-title" className="text-xl font-semibold">About</h2>
         <p className="mt-2 text-muted">Made by Jawad Sakher Bani Amer</p>
-        <Bio />
+        <Bio quiet />
       </section>
     </>
   )

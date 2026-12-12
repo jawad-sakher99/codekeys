@@ -3,8 +3,11 @@
 The browser measures a run; the server never trusts those numbers blindly. See `check_attempt`.
 """
 
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import Integer, func, select, true
+from sqlalchemy import Date, Integer, cast, func, select, true
 from sqlalchemy.orm import Session, selectinload
 
 from app.deps import DB, CurrentUser
@@ -103,19 +106,35 @@ def save_attempt(body: AttemptIn, user: CurrentUser, db: DB) -> AttemptOut:
     return AttemptOut(id=attempt.id, stars=stars_for(body.accuracy), progress=user_progress(db, user))
 
 
+def streak_length(days: set[date], today: date) -> int:
+    """Consecutive days with an attempt, ending today. Yesterday still counts: the streak only breaks
+    once a whole day has passed with nothing."""
+    day = today if today in days else today - timedelta(days=1)
+    n = 0
+    while day in days:
+        n += 1
+        day -= timedelta(days=1)
+    return n
+
+
 @router.get("/stats")
-def get_stats(user: CurrentUser, db: DB) -> StatsOut:
+def get_stats(user: CurrentUser, db: DB, tz: str = "UTC") -> StatsOut:
     """Progress page. Numbers (WPM, history, missed keys) use verified attempts only; "lessons passed"
     also counts guest results imported before Phase 13 (unverified), because those unlock lessons too."""
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(422, "Unknown time zone") from None
     progress = user_progress(db, user)
     verified = (Attempt.user_id == user.id) & Attempt.verified
     per_language = {
-        lang_id: (best, tests)
-        for lang_id, best, tests in db.execute(
+        lang_id: (best, tests, best_test)
+        for lang_id, best, tests, best_test in db.execute(
             select(
                 Attempt.language_id,
                 func.max(Attempt.wpm),
                 func.count().filter(Attempt.mode == "test"),
+                func.max(Attempt.wpm).filter((Attempt.mode == "test") & (Attempt.duration_ms == 60_000)),
             )
             .where(verified)
             .group_by(Attempt.language_id)
@@ -128,10 +147,18 @@ def get_stats(user: CurrentUser, db: DB) -> StatsOut:
     ).all()
     languages: dict[int, LanguageStats] = {}
     for lang_id, slug, name, key in lessons:
-        best, tests = per_language.get(lang_id, (None, 0))
+        best, tests, best_test = per_language.get(lang_id, (None, 0, None))
         stats = languages.setdefault(
             lang_id,
-            LanguageStats(slug=slug, name=name, lesson_count=0, lessons_passed=0, best_wpm=best, tests_taken=tests),
+            LanguageStats(
+                slug=slug,
+                name=name,
+                lesson_count=0,
+                lessons_passed=0,
+                best_wpm=best,
+                tests_taken=tests,
+                best_test_wpm=best_test,
+            ),
         )
         if key is not None:
             stats.lesson_count += 1
@@ -159,4 +186,17 @@ def get_stats(user: CurrentUser, db: DB) -> StatsOut:
         .order_by(total.desc(), key_value.c.key)
         .limit(10)
     ).all()
-    return StatsOut(languages=list(languages.values()), history=history, missed_keys=[(k, n) for k, n in missed])
+    # every attempt counts for the streak (not only verified ones), by the user's local calendar day.
+    # shortcut: zone names are checked by Python's tzdata, Postgres has its own list (they agree for browser zones)
+    days = set(
+        db.scalars(
+            select(cast(func.timezone(tz, Attempt.created_at), Date)).where(Attempt.user_id == user.id).distinct()
+        )
+    )
+    streak = streak_length(days, datetime.now(zone).date())
+    return StatsOut(
+        languages=list(languages.values()),
+        history=history,
+        missed_keys=[(k, n) for k, n in missed],
+        streak_days=streak,
+    )

@@ -62,7 +62,7 @@ test.each(['login', 'register'] as const)('the %s page explains CodeKeys and sho
   mockApi({ '/about': { bio: 'Student in Jordan.\nأحب البرمجة' } })
   renderPage(<AuthPage mode={mode} />, `/${mode}`)
   expect(screen.getByText('A typing trainer for programmers.')).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: /git init/ })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: /dark theme.*git commit/ })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'About and feedback' })).toHaveAttribute('href', '/about')
   expect(screen.getByRole('link', { name: 'Source code on GitHub' })).toHaveAttribute(
     'href', 'https://github.com/jawad-sakher99/codekeys',

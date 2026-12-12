@@ -76,3 +76,20 @@ test('an admin sees every lesson open', async () => {
   expect(screen.getByRole('link', { name: 'Start Refs' })).toBeInTheDocument()
   expect(screen.queryByText(/Locked/)).not.toBeInTheDocument()
 })
+
+test('the stats panel shows the best 60s test and the streak', async () => {
+  mockApi({
+    '/languages/git/lessons': lessons,
+    '/languages': [{ slug: 'git', name: 'Git & GitHub CLI', lesson_count: 4 }],
+    '/auth/me': { id: 1, username: 'ada', email: 'ada@example.com', is_admin: false },
+    '/progress': {},
+    [`/stats?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`]: {
+      languages: [{ slug: 'git', best_test_wpm: 61 }],
+      missed_keys: [],
+      streak_days: 3,
+    },
+  })
+  renderList()
+  expect(await screen.findByText('61 wpm')).toBeInTheDocument()
+  expect(screen.getByText('3 days')).toBeInTheDocument()
+})

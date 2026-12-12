@@ -134,6 +134,7 @@ class LanguageStats(BaseModel):
     lessons_passed: int
     best_wpm: int | None  # verified attempts only (lessons and tests)
     tests_taken: int
+    best_test_wpm: int | None  # best verified 60 s test
 
 
 class HistoryPoint(BaseModel):
@@ -148,6 +149,7 @@ class StatsOut(BaseModel):
     languages: list[LanguageStats]
     history: list[HistoryPoint]  # oldest first, the last 50 verified attempts
     missed_keys: list[tuple[str, int]]  # top 10, most missed first
+    streak_days: int  # consecutive local days with an attempt, ending today (or yesterday)
 
 
 class LeaderboardRow(BaseModel):

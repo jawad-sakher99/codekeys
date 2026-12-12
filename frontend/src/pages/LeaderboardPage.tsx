@@ -17,18 +17,18 @@ interface Board {
 }
 
 const pill = (active: boolean) =>
-  `px-3 py-1.5 rounded-md border text-sm ${active ? 'border-accent text-accent' : 'border-border text-muted hover:text-text'}`
+  `inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${active ? 'border-accent bg-accent text-accent-fg font-semibold' : 'border-border text-muted hover:text-text'}`
 
 /** One table row; `you` highlights the logged-in user's row. */
 function line(r: Row, you: boolean) {
   return (
-    <tr key={`${r.rank}-${r.username}`} className={`border-t border-border ${you ? 'bg-accent/10' : ''}`}>
+    <tr key={`${r.rank}-${r.username}`} className={`border-t border-border ${you ? 'bg-accent-tint' : ''}`}>
       <td className="py-2 pl-4 font-mono text-muted">{r.rank}</td>
       <td className="py-2 font-mono">
         {r.username}
-        {you && <span className="ml-2 text-xs text-accent">you</span>}
+        {you && <span className="ml-2 text-xs font-semibold text-text">you</span>}
       </td>
-      <td className="py-2 text-right font-mono text-accent">{r.wpm}</td>
+      <td className={`py-2 text-right font-mono ${you ? 'font-semibold text-text' : 'text-accent'}`}>{r.wpm}</td>
       <td className="py-2 text-right font-mono">{r.accuracy.toFixed(1)}%</td>
       <td className="hidden py-2 pr-4 text-right text-muted sm:table-cell">
         {new Date(r.created_at).toLocaleDateString()}

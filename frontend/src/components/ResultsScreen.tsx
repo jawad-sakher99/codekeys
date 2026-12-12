@@ -100,7 +100,7 @@ export default function ResultsScreen({ result, onRedo, onNext, kind = 'lesson' 
           <button
             onClick={onNext}
             disabled={!passed}
-            className="px-5 py-2.5 rounded-lg bg-accent text-bg font-semibold hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-5 py-2.5 rounded-lg bg-accent text-accent-fg font-semibold hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Next lesson
           </button>

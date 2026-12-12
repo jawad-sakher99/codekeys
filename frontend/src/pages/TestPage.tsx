@@ -18,7 +18,7 @@ interface Test {
 const SERVER_SLACK_MS = 1000
 
 const pill = (active: boolean) =>
-  `px-3 py-1.5 rounded-md border text-sm ${active ? 'border-accent text-accent' : 'border-border text-muted hover:text-text'}`
+  `inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${active ? 'border-accent bg-accent text-accent-fg font-semibold' : 'border-border text-muted hover:text-text'}`
 
 export default function TestPage() {
   const [params, setParams] = useSearchParams()
@@ -117,7 +117,7 @@ export default function TestPage() {
         test &&
         ready && (
           <KeyboardRequired>
-            <TimedTest key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
+            <TimedTest language={lang} key={`${lang}-${seconds}-${run}`} items={test.items} durationMs={test.duration_ms} onStart={start} onFinish={finish} />
           </KeyboardRequired>
         )
       )}

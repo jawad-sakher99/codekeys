@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { backspace, createEngine, isComplete, isNavigating, toEngineKey, typeKey, wantsTab, type EngineState } from '../engine/engine'
 import { summarize, type Result } from '../engine/metrics'
-import CodeView from './CodeView'
+import EditorWindow, { MissedKeys, Stat } from './EditorWindow'
+
+/** WPM over the first second or two is meaningless, so it shows a dash. */
+const MIN_WPM_MS = 2000
 
 interface Props {
   items: string[]
+  language: string
   durationMs: number
   /** Called on the first key: the moment the clock starts. */
   onStart?: () => void
@@ -15,7 +19,7 @@ interface Props {
  * A timed test: the clock starts on the first key and never pauses. Each line ends with Enter, which
  * moves straight to the next line (no explanation cards). When time is up, whatever was typed counts.
  */
-export default function TimedTest({ items, durationMs, onStart, onFinish }: Props) {
+export default function TimedTest({ items, language, durationMs, onStart, onFinish }: Props) {
   const [engines, setEngines] = useState<EngineState[]>(() => items.map((t) => createEngine(`${t}\n`)))
   const [index, setIndex] = useState(0)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -77,30 +81,34 @@ export default function TimedTest({ items, durationMs, onStart, onFinish }: Prop
 
   return (
     <section className="w-full max-w-3xl mx-auto">
-      <dl className="flex justify-end gap-5 mb-4 font-mono text-sm text-muted">
-        <div className="flex gap-1.5">
-          <dt>wpm</dt>
-          <dd className="text-accent">{live.wpm}</dd>
-        </div>
-        <div className="flex gap-1.5">
-          <dt>acc</dt>
-          <dd className="text-text">{live.accuracy}%</dd>
-        </div>
-        <div className="flex gap-1.5">
-          <dt>time left</dt>
-          <dd className="text-text" aria-label={`${left} seconds left`}>
-            {left}s
-          </dd>
-        </div>
-      </dl>
-      <CodeView state={engines[index]} />
-      <ol aria-label="Next lines" className="mt-4 space-y-1 px-6 font-mono text-lg text-pending">
-        {items.slice(index + 1, index + 3).map((t, i) => (
-          <li key={index + 1 + i} className="truncate">
-            {t}
-          </li>
-        ))}
-      </ol>
+      <EditorWindow
+        language={language}
+        state={engines[index]}
+        status={
+          <dl className="flex flex-wrap gap-x-5 gap-y-1">
+            <Stat label="wpm" value={elapsedMs < MIN_WPM_MS ? '—' : live.wpm} accent />
+            <Stat label="acc" value={`${live.accuracy}%`} />
+            <div className="flex gap-1.5">
+              <dt>time left</dt>
+              <dd className="text-text" aria-label={`${left} seconds left`}>
+                {left}s
+              </dd>
+            </div>
+            <MissedKeys missed={live.missedKeys} />
+          </dl>
+        }
+      >
+        <ol aria-label="Next lines" className="mt-4 space-y-1 px-4 font-mono text-base sm:text-lg text-pending">
+          {items.slice(index + 1, index + 3).map((t, i) => (
+            <li key={index + 1 + i} className="truncate">
+              {t}
+            </li>
+          ))}
+        </ol>
+      </EditorWindow>
+      <div className="mt-4 h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+        <div className="bar h-full bg-accent" style={{ width: `${(elapsedMs / durationMs) * 100}%` }} />
+      </div>
       <p className="mt-6 text-center text-xs text-muted">
         {startedAt === null ? 'Start typing to begin · the clock never pauses · Enter ends each line' : ''}
       </p>

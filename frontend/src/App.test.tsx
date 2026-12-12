@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import SessionProvider from './components/SessionProvider'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -31,10 +31,13 @@ test('home lists languages with passed counts from the account progress', async 
   expect(screen.getByText('18 lessons · 1 passed')).toBeInTheDocument()
 })
 
-test('shows the API error when languages cannot load', async () => {
+test('the login page shows no error box before the form is submitted, even if the API is down', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
   renderAt('/')
-  expect(await screen.findByText('Cannot reach the API')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+  await act(async () => {})
+  expect(screen.queryByText('Cannot reach the API')).not.toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
 test('unknown pages show a not-found message', async () => {
