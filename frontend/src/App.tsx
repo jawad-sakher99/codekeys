@@ -35,7 +35,7 @@ export default function App() {
       <header className="border-b border-border">
         {/* phones: logo + account on the first row, the nav on its own row below */}
         <div className="mx-auto max-w-5xl px-4 sm:px-6 py-3 sm:py-0 sm:h-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <Link to="/" className="font-mono font-semibold whitespace-nowrap">
+          <Link to="/" className="inline-flex min-h-11 items-center font-mono font-semibold whitespace-nowrap">
             <span className="text-accent">&gt;_</span> CodeKeys
           </Link>
           <nav aria-label="Main" className="order-last sm:order-none w-full sm:w-auto flex items-center gap-5 text-sm">

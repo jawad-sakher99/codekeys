@@ -31,8 +31,8 @@ function Intro() {
         alt="A CodeKeys lesson in the dark theme: the line git commit -m is typed in a code editor, with its explanation and an on-screen keyboard below"
         className="mt-6 h-auto w-full rounded-md border border-border" />
       <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        <Link to="/about" className={link}>About and feedback</Link>
-        <a href={REPO} target="_blank" rel="noopener noreferrer" className={link}>Source code on GitHub</a>
+        <Link to="/about" className={`${link} inline-flex min-h-11 items-center`}>About and feedback</Link>
+        <a href={REPO} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex min-h-11 items-center`}>Source code on GitHub</a>
       </p>
     </div>
   )
@@ -122,7 +122,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </p>
             )}
             <button type="submit" disabled={busy}
-              className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-fg disabled:opacity-60">
+              className="min-h-11 w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-fg disabled:opacity-60">
               {isRegister ? 'Sign up' : 'Log in'}
             </button>
           </form>
