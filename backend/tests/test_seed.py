@@ -36,7 +36,7 @@ def small_language(n_items: int = 8, n_lessons: int = 2) -> LanguageIn:
 def test_seed_loads_all_content(db: Session):
     content = load_content()
     counts = seed(db, content)
-    assert count(db, Language) == counts["languages"] == 4
+    assert count(db, Language) == counts["languages"] == len(content)
     assert count(db, Lesson) == counts["lessons"]
     assert count(db, LessonItem) == counts["items"]
 

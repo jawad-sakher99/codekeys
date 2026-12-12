@@ -43,7 +43,7 @@ def wrap(level: int, text: str) -> str:
     if text.startswith("else"):
         body = "if (ok) {}\n" + text + closer
     elif text.startswith("}"):
-        body = "if (ok) {\n" + text + closer + "\n}"
+        body = "if (ok) {\n" + text + closer  # the item's own "}" closes this if
     elif text in ("break;", "continue;"):
         body = "while (true) {\n" + text + "\n}"
     else:
@@ -56,6 +56,10 @@ def compiles(code: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603 - fixed argv, our own lesson text on stdin
         [GXX, "-std=c++17", "-fsyntax-only", "-x", "c++", "-"], input=code, text=True, capture_output=True, timeout=60
     )
+
+
+def test_cpp_content_exists():
+    assert CPP is not None and CPP.name == "C++"
 
 
 @pytest.mark.parametrize(("level", "text"), ITEMS, ids=lambda v: str(v).split("\n")[0][:40])

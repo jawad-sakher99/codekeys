@@ -1,0 +1,151 @@
+{
+  "slug": "cpp",
+  "name": "C++",
+  "position": 5,
+  "lessons": [
+    {
+      "level": 1,
+      "key": "cpp-symbols",
+      "title": "Symbols",
+      "items": [
+        { "text": ";", "explanation": "Ends a statement. Almost every line of C++ code finishes with one." },
+        { "text": "::", "explanation": "Scope operator: std::cout means the cout that lives in the std namespace." },
+        { "text": "<<", "explanation": "Stream insertion: sends a value to cout, as in std::cout << x." },
+        { "text": ">>", "explanation": "Stream extraction: reads a value from cin into a variable." },
+        { "text": "{}", "explanation": "Braces wrap a block of code: a function body, an if, a loop." },
+        { "text": "()", "explanation": "Parentheses hold a condition, function parameters or call arguments." },
+        { "text": "#", "explanation": "Starts a preprocessor line such as #include, handled before compiling." },
+        { "text": "<", "explanation": "Less than. Also opens an angle bracket: #include <iostream>, vector<int>." },
+        { "text": ">", "explanation": "Greater than. Also closes an angle bracket after a header or a type." },
+        { "text": "[]", "explanation": "Square brackets pick an element by index, as in v[0]." },
+        { "text": "==", "explanation": "Compares two values for equality. A single = assigns instead." },
+        { "text": "&&", "explanation": "Logical AND: true only when both conditions are true." },
+        { "text": "//", "explanation": "Starts a comment that runs to the end of the line." }
+      ]
+    },
+    {
+      "level": 1,
+      "key": "cpp-include-and-main",
+      "title": "#include and main()",
+      "items": [
+        { "text": "#include <iostream>", "explanation": "Pulls in the input/output library, which gives you cout and cin." },
+        { "text": "#include <string>", "explanation": "Pulls in std::string, the type for text." },
+        { "text": "#include <vector>", "explanation": "Pulls in std::vector, a list that can grow." },
+        { "text": "#include <cmath>", "explanation": "Pulls in math functions such as sqrt and pow." },
+        { "text": "#include <algorithm>", "explanation": "Pulls in helpers such as sort, find and max." },
+        { "text": "#include <fstream>", "explanation": "Pulls in the tools to read and write files." },
+        { "text": "int main() {", "explanation": "Every program starts running in main. The brace opens its body." },
+        { "text": "return 0;", "explanation": "Ends main. Returning 0 tells the system the program succeeded." },
+        { "text": "int main() { return 0; }", "explanation": "The smallest valid program: it does nothing and succeeds." },
+        { "text": "int main(int argc, char* argv[]) {", "explanation": "A form of main that receives the command-line arguments." }
+      ]
+    },
+    {
+      "level": 2,
+      "key": "cpp-cout-and-cin",
+      "title": "cout and cin",
+      "items": [
+        { "text": "std::cout << \"Hello, world!\" << std::endl;", "explanation": "Prints text, then ends the line." },
+        { "text": "std::cout << \"Hi\";", "explanation": "Prints text and stays on the same line." },
+        { "text": "std::cout << x << std::endl;", "explanation": "Prints the value stored in the variable x." },
+        { "text": "std::cout << \"Sum: \" << x + y << std::endl;", "explanation": "Chains text and a calculated value in one print." },
+        { "text": "std::cout << std::endl;", "explanation": "Prints an empty line." },
+        { "text": "std::cout << \"Enter your age: \";", "explanation": "Shows a prompt before reading input." },
+        { "text": "std::cin >> age;", "explanation": "Reads a number typed by the user into age." },
+        { "text": "std::cin >> name;", "explanation": "Reads one word typed by the user into a string." },
+        { "text": "std::cin >> x >> y;", "explanation": "Reads two values in a row, separated by spaces." },
+        { "text": "std::getline(std::cin, name);", "explanation": "Reads a whole line, spaces included, into a string." },
+        { "text": "std::cerr << \"Error\" << std::endl;", "explanation": "Prints to the error stream, which is separate from normal output." }
+      ]
+    },
+    {
+      "level": 2,
+      "key": "cpp-variables-and-types",
+      "title": "Variables and types",
+      "items": [
+        { "text": "int number = 20;", "explanation": "Declares a whole number and gives it the value 20." },
+        { "text": "double price = 9.99;", "explanation": "Declares a number with decimals." },
+        { "text": "char grade = 'A';", "explanation": "Declares a single character, written in single quotes." },
+        { "text": "bool done = false;", "explanation": "Declares a true/false value." },
+        { "text": "std::string word = \"Ada\";", "explanation": "Declares text. Needs #include <string>." },
+        { "text": "const int MAX = 100;", "explanation": "A constant: the compiler refuses any later change to it." },
+        { "text": "auto size = 10;", "explanation": "auto lets the compiler work out the type from the value." },
+        { "text": "long long big = 1000000000LL;", "explanation": "A very large whole number. The LL marks the literal as long long." },
+        { "text": "int a = 1, b = 2;", "explanation": "Declares two variables of the same type in one line." },
+        { "text": "age = age + 1;", "explanation": "Reads age, adds one, and stores the result back." },
+        { "text": "age += 5;", "explanation": "Shorthand for age = age + 5." },
+        { "text": "age++;", "explanation": "Adds one to age. Same as age += 1." },
+        { "text": "double avg = total / 2.0;", "explanation": "Dividing by 2.0 keeps the decimals; dividing two ints would not." }
+      ]
+    },
+    {
+      "level": 3,
+      "key": "cpp-if-and-else",
+      "title": "if and else",
+      "items": [
+        { "text": "if (x > 0) {", "explanation": "Runs the block below only when x is greater than 0." },
+        { "text": "if (age >= 18) {", "explanation": "Runs the block when age is 18 or more." },
+        { "text": "} else {", "explanation": "Closes the if block and runs this one when the condition was false." },
+        { "text": "} else if (score >= 50) {", "explanation": "Checks a second condition when the first one was false." },
+        { "text": "if (name == \"Ada\") {", "explanation": "Compares two strings with ==." },
+        { "text": "if (x > 0 && y > 0) {", "explanation": "Both conditions must hold." },
+        { "text": "if (x < 0 || y < 0) {", "explanation": "At least one of the conditions must hold." },
+        { "text": "if (!ok) {", "explanation": "The ! flips a bool: this runs when ok is false." },
+        { "text": "if (x % 2 == 0) {", "explanation": "x % 2 is the remainder of dividing by 2, so this tests for an even number." },
+        { "text": "if (s.empty()) {", "explanation": "Calls empty() to test whether a string has no characters." },
+        { "text": "if (ok) std::cout << \"yes\";", "explanation": "Without braces, the if controls just the next statement." },
+        { "text": "switch (x) {", "explanation": "Jumps to the case that matches x. The braces hold the cases." }
+      ]
+    },
+    {
+      "level": 3,
+      "key": "cpp-for-and-while-loops",
+      "title": "for and while loops",
+      "items": [
+        { "text": "for (int i = 0; i < 5; i++) {", "explanation": "Repeats the block 5 times, with i counting from 0 to 4." },
+        { "text": "for (int i = 1; i <= n; i++) {", "explanation": "Counts from 1 up to and including n." },
+        { "text": "for (int i = n; i > 0; i--) {", "explanation": "Counts down from n to 1." },
+        { "text": "for (int i = 0; i < v.size(); i++) {", "explanation": "Visits every index of a vector, using its size as the limit." },
+        { "text": "for (int item : v) {", "explanation": "Range-based for: item takes each value of v in turn." },
+        { "text": "for (const auto& label : names) {", "explanation": "Loops over every element without copying it; const stops changes." },
+        { "text": "while (x > 0) {", "explanation": "Repeats the block as long as x is greater than 0." },
+        { "text": "while (i < 10) {", "explanation": "Keeps looping until the condition becomes false." },
+        { "text": "while (true) {", "explanation": "An endless loop. Leave it with break." },
+        { "text": "while (std::cin >> x) {", "explanation": "Reads numbers until the input ends or is not a number." },
+        { "text": "break;", "explanation": "Leaves the loop immediately." },
+        { "text": "continue;", "explanation": "Skips the rest of this round and starts the next one." }
+      ]
+    },
+    {
+      "level": 4,
+      "key": "cpp-functions",
+      "title": "Functions",
+      "items": [
+        { "text": "int add(int a, int b) {\n    return a + b;\n}", "explanation": "A function that takes two ints and returns their sum." },
+        { "text": "void greet(std::string name) {\n    std::cout << \"Hello, \" << name << std::endl;\n}", "explanation": "void means nothing is returned: the function only prints." },
+        { "text": "double average(double a, double b) {\n    return (a + b) / 2;\n}", "explanation": "Returns the mean of two decimal numbers." },
+        { "text": "bool isEven(int n) {\n    return n % 2 == 0;\n}", "explanation": "Returns true when n divides evenly by 2." },
+        { "text": "int square(int n);\nint square(int n) {\n    return n * n;\n}", "explanation": "The first line is a prototype: it announces the function before its body." },
+        { "text": "void swapValues(int& a, int& b) {\n    int tmp = a;\n    a = b;\n    b = tmp;\n}", "explanation": "The & makes references, so the caller's variables are swapped." },
+        { "text": "int factorial(int n) {\n    if (n <= 1) {\n        return 1;\n    }\n    return n * factorial(n - 1);\n}", "explanation": "A recursive function: it calls itself with a smaller number." },
+        { "text": "std::string label(int n) {\n    return n > 0 ? \"positive\" : \"not positive\";\n}", "explanation": "The ?: operator picks one of two values by a condition." },
+        { "text": "int twice(int n) {\n    return n * 2;\n}\nint main() {\n    std::cout << twice(4) << std::endl;\n    return 0;\n}", "explanation": "A function must be defined before main calls it." }
+      ]
+    },
+    {
+      "level": 4,
+      "key": "cpp-vector-and-string",
+      "title": "vector and string",
+      "items": [
+        { "text": "std::vector<int> v = {3, 1, 2};\nstd::sort(v.begin(), v.end());", "explanation": "Creates a vector, then sorts it from smallest to largest." },
+        { "text": "std::vector<int> nums;\nnums.push_back(10);\nnums.push_back(20);\nstd::cout << nums.size() << std::endl;", "explanation": "push_back adds to the end; size() tells how many elements there are." },
+        { "text": "std::vector<std::string> names = {\"Ada\", \"Linus\"};\nfor (const auto& n : names) {\n    std::cout << n << std::endl;\n}", "explanation": "A vector of strings, printed one per line." },
+        { "text": "std::string s = \"hello\";\ns += \" world\";\nstd::cout << s.size() << std::endl;", "explanation": "+= appends text to a string; size() counts its characters." },
+        { "text": "std::string text = \"CodeKeys\";\nstd::cout << text.substr(0, 4) << std::endl;", "explanation": "substr(0, 4) takes 4 characters starting at position 0: Code." },
+        { "text": "std::string line;\nstd::getline(std::cin, line);\nif (line.empty()) {\n    std::cout << \"Nothing typed\" << std::endl;\n}", "explanation": "Reads a line and checks whether the user typed anything." },
+        { "text": "std::vector<int> v = {1, 2, 3};\nint total = 0;\nfor (int x : v) {\n    total += x;\n}\nstd::cout << total << std::endl;", "explanation": "Adds up every element of a vector with a range-based loop." },
+        { "text": "std::vector<int> v = {4, 8, 15};\nauto it = std::find(v.begin(), v.end(), 8);\nif (it != v.end()) {\n    std::cout << \"found\" << std::endl;\n}", "explanation": "find returns an iterator; it equals end() when nothing matches." }
+      ]
+    }
+  ]
+}
