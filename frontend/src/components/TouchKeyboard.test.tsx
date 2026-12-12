@@ -34,10 +34,10 @@ test('Shift is one-shot, and the layer toggle shows the symbols', () => {
   expect(qKey()).toHaveTextContent('Q')
   fireEvent.pointerDown(qKey())
   expect(qKey()).toHaveTextContent('q') // back to lower case after one key
-  tap('Numbers and symbols')
+  tap('123, numbers and symbols')
   tap('left brace')
   tap('backslash')
-  tap('Letters')
+  tap('ABC, letters')
   expect(keys).toEqual(['Q', '{', '\\'])
 })
 

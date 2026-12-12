@@ -44,14 +44,14 @@ export function touchRows(layer: Layer, shifted: boolean): TouchKey[][] {
       chars('qwertyuiop', shifted),
       chars('asdfghjkl', shifted),
       [shift(shifted), ...chars('zxcvbnm', shifted), back],
-      bottom(key('Layer', '123', 'Numbers and symbols', 1.5)),
+      bottom(key('Layer', '123', '123, numbers and symbols', 1.5)),
     ]
   return [
     chars('1234567890'),
     chars('{}[]()<>;:'),
     chars('\'"`|&$#@!~'),
     [...chars('^%*+=/\\_,?'), back],
-    bottom(key('Layer', 'ABC', 'Letters', 1.5)),
+    bottom(key('Layer', 'ABC', 'ABC, letters', 1.5)),
   ]
 }
 
