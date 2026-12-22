@@ -90,8 +90,8 @@ git push
 
 ## 4. Smoke test (browser, on the Render URL; repeat on the Vercel URL where it loads)
 
-1. The home page lists 4 languages, and the footer shows **API online**.
-2. Open a lesson, type it through, and see the results screen.
+1. Without logging in, the home page lists 5 languages (Git open, the others "Sign up to unlock"), and the footer shows **API online**.
+2. Open a Git lesson, type it through, and see the results screen.
 3. **Sign up**. The lesson you just did should still show as passed: guest progress is moved to the account.
 4. Do a **30s** test. The countdown starts at 30, which shows that query strings reach the API. At the end
    the status says **Saved**. A 60 s test at 90%+ accuracy shows up on the **Leaderboard**.

@@ -22,8 +22,9 @@ The site is on Render's free plan, so the first visit after a quiet period can t
   free, Tab fills indentation, and errors stay until you fix them with Backspace.
 - **Timed test mode**: 30 s or 60 s of random lines from one language. The clock never pauses and the server
   times the test.
-- **Members only**: lessons, tests, progress and the leaderboard need an account. The login and sign-up pages say
-  what CodeKeys is (with a preview and the author's bio), and a visitor opening a page is sent back to it after logging in.
+- **Try it without an account**: guests get every Git & GitHub CLI lesson, Git timed tests and a read-only
+  leaderboard. Their progress stays in the browser and moves to the account on sign-up or login (best result per
+  lesson). The other languages show as locked until then.
 - **Progress**: best WPM per language, an accuracy-over-time chart and your 10 most-missed keys.
 - **Leaderboard** per language: the best 60 s test per person at 90%+ accuracy. Only results the server has
   checked are ranked. Admins and blocked accounts never appear in it.
@@ -105,9 +106,11 @@ sequenceDiagram
   so nobody can lock someone else out). A failed login never says whether the username or the password was
   wrong. Sign-up does say when a username is taken, which every sign-up form must; it is rate-limited per IP and has
   the same hidden honeypot field as the feedback form.
-- **Login required on the server**: every route except login/register/me/logout, `/health`, the About bio and
-  sending feedback answers 401 without a login (a router-level dependency). A test reads every route from the
-  OpenAPI schema and checks it as a guest, so a new route cannot be public by accident.
+- **Guest access is decided on the server**: guests can read Git lessons and tests and the leaderboard; any other
+  language answers 401, and so does every route outside a short public list. A test reads every route from the
+  OpenAPI schema and checks it as a guest, so a new route cannot be public by accident. Guest reads are
+  rate-limited per IP. Imported guest progress is validated and saved as unverified: it unlocks lessons and gives
+  stars, but never reaches the leaderboard, the statistics or the streak.
 - **Session**: a JWT in an `httpOnly`, `SameSite=Lax` cookie (`Secure` in production). Page scripts cannot
   read it, so an XSS bug cannot steal the session.
 - **CSRF**: every state-changing request must carry the `X-Requested-With: codekeys` header. A form on another
@@ -195,7 +198,7 @@ backend/
   tests/               pytest, against a real PostgreSQL test database
 frontend/
   src/engine/          typing engine + metrics (pure TypeScript)
-  src/components/      typing screen, timed test, results, chart, RequireAuth (members-only routes)
+  src/components/      typing screen, timed test, results, chart, RequireAuth (who may open a page), SignUpPrompt
   src/pages/           home, lessons, lesson, test, progress, leaderboard, auth, about, admin feedback, admin users
 docs/DEPLOY.md         deploy to Render + Neon (+ the Vercel mirror), step by step
 ```
