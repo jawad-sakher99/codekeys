@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { errorText, postJson, useApi, type Language } from '../api'
+import Icon from '../components/Icon'
 import ResultsScreen from '../components/ResultsScreen'
+import SignUpPrompt from '../components/SignUpPrompt'
 import TimedTest from '../components/TimedTest'
 import type { Result } from '../engine/metrics'
 import { useTouchOnly } from '../lib/prefs'
-import { useSession } from '../session'
+import { isLanguageLocked, useSession } from '../session'
 
 interface Test {
   language: string
@@ -25,11 +27,12 @@ export default function TestPage() {
   const lang = params.get('lang') ?? 'git'
   const seconds = params.get('s') === '30' ? 30 : 60
   const { ready, user } = useSession()
+  const locked = isLanguageLocked(user, lang)
   const touch = useTouchOnly()
   const { data: languages } = useApi<Language[]>('/languages')
   // `run` is part of the path only to fetch fresh items and a fresh ticket for every new test
   const [run, setRun] = useState(0)
-  const { data: test, error } = useApi<Test>(`/languages/${lang}/test?seconds=${seconds}&run=${run}`)
+  const { data: test, error } = useApi<Test>(locked ? null : `/languages/${lang}/test?seconds=${seconds}&run=${run}`)
   const [result, setResult] = useState<{ run: number; value: Result; status: string } | null>(null)
   // run ticket, asked for on the first key: the server starts its own clock then and binds the test to the user.
   // `readyAt` is when the server's clock has surely run the whole test (its start is before our reply came back).
@@ -57,7 +60,8 @@ export default function TestPage() {
 
   async function finish(value: Result) {
     const thisRun = run
-    setResult({ run: thisRun, value, status: 'Saving…' })
+    setResult({ run: thisRun, value, status: user ? 'Saving…' : '' })
+    if (!user) return // guest results are never sent
     if (!runTicket.current) {
       setResult((r) => (r?.run === thisRun ? { ...r, status: 'Not saved: the test started before you were logged in' } : r))
       return
@@ -88,6 +92,7 @@ export default function TestPage() {
         {(languages ?? []).map((l) => (
           <button key={l.slug} type="button" aria-pressed={l.slug === lang} className={`${pill(l.slug === lang)} shrink-0`}
             onClick={() => choose({ lang: l.slug })}>
+            {isLanguageLocked(user, l.slug) && <Icon name="lock" size={14} className="mr-1.5" />}
             {l.name}
           </button>
         ))}
@@ -110,12 +115,21 @@ export default function TestPage() {
 
       {error && <p className="text-error">{error}</p>}
       {/* wait for the session too: a test started before we know who is logged in would get no run ticket */}
-      {!error && !(test && ready) && <p className="text-muted">Loading test…</p>}
+      {ready && locked && <SignUpPrompt next={`/test?lang=${lang}&s=${seconds}`} />}
+      {!error && !(ready && (test || locked)) && <p className="text-muted">Loading test…</p>}
 
       {test && result?.run === run ? (
         <>
           <p role="status" className={`max-w-3xl mx-auto mb-6 text-sm ${result.status.startsWith('Not') ? 'text-error' : 'text-muted'}`}>
-            {result.status}
+            {user ? (
+              result.status
+            ) : (
+              <>
+                Not saved.{' '}
+                <Link to={`/register?next=${encodeURIComponent(`/test?lang=${lang}&s=${seconds}`)}`} className="text-info underline underline-offset-2 hover:text-text">Sign up</Link> to
+                save your tests and appear on the leaderboard.
+              </>
+            )}
           </p>
           <ResultsScreen result={result.value} onRedo={newTest} kind="test" />
         </>

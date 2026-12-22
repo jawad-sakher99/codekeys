@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { errorText, useApi, type Lesson } from '../api'
 import ResultsScreen from '../components/ResultsScreen'
+import SignUpPrompt from '../components/SignUpPrompt'
 import TypingScreen from '../components/TypingScreen'
 import type { Result } from '../engine/metrics'
 import { isUnlocked } from '../progress'
@@ -16,6 +17,8 @@ export default function LessonPage() {
   // bumping the key remounts TypingScreen with fresh state (Redo)
   const [run, setRun] = useState(0)
 
+  // a guest opened a lesson of a locked language by its URL
+  if (error === 'Not logged in' && !user) return <SignUpPrompt next={`/lesson/${id}`} />
   if (error)
     return (
       <p role="alert" className="text-error">
@@ -52,6 +55,11 @@ export default function LessonPage() {
           <p role="alert" className="mb-6 text-center text-sm text-error">
             Not saved: {result.saveError}
           </p>
+        )}
+        {!user && (
+          <div className="mb-8">
+            <SignUpPrompt next={`/learn/${lesson.language}`} />
+          </div>
         )}
         <ResultsScreen
           result={result.value}

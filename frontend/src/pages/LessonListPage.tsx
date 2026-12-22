@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useApi, type Language, type LessonSummary } from '../api'
 import Icon from '../components/Icon'
+import SignUpPrompt from '../components/SignUpPrompt'
 import Stars from '../components/Stars'
 import { isPassed, isUnlocked } from '../progress'
-import { useSession } from '../session'
+import { isLanguageLocked, useSession } from '../session'
 
 const LEVELS: Record<number, string> = { 1: 'Symbols', 2: 'Commands', 3: 'Lines', 4: 'Snippets' }
 const ROW = 104 // px per lesson row
@@ -24,11 +25,15 @@ const showKey = (k: string) => (k === '\n' ? '↵' : k === ' ' ? '␣' : k === '
 
 export default function LessonListPage() {
   const { slug = '' } = useParams()
-  const { data: lessons, error } = useApi<LessonSummary[]>(`/languages/${slug}/lessons`)
-  const { data: languages } = useApi<Language[]>('/languages')
-  const { data: stats } = useApi<Stats>(`/stats?tz=${encodeURIComponent(TZ)}`)
-  const name = languages?.find((l) => l.slug === slug)?.name ?? slug
   const { progress, ready, user } = useSession()
+  const locked = isLanguageLocked(user, slug)
+  const { data: lessons, error: lessonsError } = useApi<LessonSummary[]>(locked ? null : `/languages/${slug}/lessons`)
+  const { data: languages, error: languagesError } = useApi<Language[]>('/languages')
+  const { data: stats } = useApi<Stats>(user && `/stats?tz=${encodeURIComponent(TZ)}`)
+  const name = languages?.find((l) => l.slug === slug)?.name ?? slug
+  // a locked language's lessons are never requested, so a wrong slug shows up as missing from the languages
+  const lockedError = languagesError ?? (languages && !languages.some((l) => l.slug === slug) ? 'Language not found' : undefined)
+  const error = locked ? lockedError : lessonsError
   const [chosenLevel, setChosenLevel] = useState<number | null>(null)
 
   if (error)
@@ -37,7 +42,36 @@ export default function LessonListPage() {
         {error}. <Link to="/" className="text-info underline underline-offset-2 hover:text-text">Go home</Link>
       </p>
     )
-  if (!lessons || !ready) return <p className="text-muted">Loading lessons…</p>
+  if (!ready || !(locked ? languages : lessons)) return <p className="text-muted">Loading lessons…</p>
+
+  const languageTabs = (
+    <nav aria-label="Languages" className="flex gap-2 overflow-x-auto pb-1">
+      {languages?.map((l) => (
+        <Link
+          key={l.slug}
+          to={`/learn/${l.slug}`}
+          aria-current={l.slug === slug ? 'page' : undefined}
+          className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm ${
+            l.slug === slug ? 'border-accent bg-accent text-accent-fg font-semibold' : 'border-border text-muted hover:text-text'
+          }`}
+        >
+          {isLanguageLocked(user, l.slug) && <Icon name="lock" size={14} className="mr-1.5" />}
+          {l.name}
+        </Link>
+      ))}
+    </nav>
+  )
+
+  if (!lessons)
+    return (
+      <section>
+        {languageTabs}
+        <h1 className="mt-8 mb-6 flex items-center gap-3 font-mono text-3xl font-semibold">
+          <Icon name="lock" size={26} /> {name}
+        </h1>
+        <SignUpPrompt next={`/learn/${slug}`} />
+      </section>
+    )
 
   const rows = lessons.map((lesson, i) => ({
     lesson,
@@ -63,20 +97,7 @@ export default function LessonListPage() {
 
   return (
     <section>
-      <nav aria-label="Languages" className="flex gap-2 overflow-x-auto pb-1">
-        {languages?.map((l) => (
-          <Link
-            key={l.slug}
-            to={`/learn/${l.slug}`}
-            aria-current={l.slug === slug ? 'page' : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm ${
-              l.slug === slug ? 'border-accent bg-accent text-accent-fg font-semibold' : 'border-border text-muted hover:text-text'
-            }`}
-          >
-            {l.name}
-          </Link>
-        ))}
-      </nav>
+      {languageTabs}
 
       <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-mono text-3xl font-semibold">{name}</h1>

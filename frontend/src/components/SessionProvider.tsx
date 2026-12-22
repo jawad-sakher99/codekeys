@@ -1,13 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getJson, postJson, SESSION_ENDED, type User } from '../api'
-import type { Progress } from '../progress'
+import { getJson, postJson, SESSION_ENDED, setMember, type User } from '../api'
+import { clearProgress, loadProgress, recordResult, type Progress } from '../progress'
 import { SessionContext, type Session } from '../session'
+
+/** The account's progress. What this browser kept from playing as a guest moves to the account first. */
+async function accountProgress(): Promise<Progress> {
+  const guest = loadProgress()
+  if (Object.keys(guest).length > 0) {
+    try {
+      const merged = await postJson<Progress>('/progress/import', guest)
+      clearProgress() // only once the server has it
+      return merged
+    } catch {
+      // the login itself still works; the copy stays in the browser and the next visit tries again
+    }
+  }
+  return getJson<Progress>('/progress').catch(() => ({}))
+}
 
 /** Provides the session (see session.ts). */
 export default function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [user, setUser] = useState<User | null>(null)
-  const [progress, setProgress] = useState<Progress>({})
+  const [progress, setProgress] = useState<Progress>(loadProgress)
   const [notice, setNotice] = useState<string | null>(null)
   const loggedIn = useRef(false)
   useEffect(() => {
@@ -20,8 +35,9 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
       const reason = (e as CustomEvent<string>).detail
       if (reason === 'Not logged in' && !loggedIn.current) return // a guest, as expected
       setNotice(reason === 'Not logged in' ? 'Your session has ended. Please log in again.' : reason)
+      setMember(false)
       setUser(null)
-      setProgress({})
+      setProgress(loadProgress())
     }
     window.addEventListener(SESSION_ENDED, ended)
     return () => window.removeEventListener(SESSION_ENDED, ended)
@@ -33,11 +49,12 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
     getJson<User>('/auth/me')
       .then(async (me) => {
         if (!current) return
+        setMember(true)
         setUser(me) // logged in even if the progress call below fails
-        const serverProgress = await getJson<Progress>('/progress').catch(() => ({}))
+        const serverProgress = await accountProgress()
         if (current) setProgress(serverProgress)
       })
-      .catch(() => {}) // 401 = not logged in (API down too): the login page is shown
+      .catch(() => {}) // 401 = not logged in (API down too): a guest
       .finally(() => current && setReady(true))
     return () => {
       current = false
@@ -45,7 +62,8 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const startSession = useCallback(async (me: User) => {
-    const serverProgress = await getJson<Progress>('/progress').catch(() => ({}))
+    setMember(true)
+    const serverProgress = await accountProgress()
     setNotice(null)
     setUser(me)
     setProgress(serverProgress)
@@ -65,11 +83,17 @@ export default function SessionProvider({ children }: { children: ReactNode }) {
           await postJson('/auth/logout')
         } finally {
           // shown as logged out either way; if the call failed, the cookie may bring the session back on reload
+          setMember(false)
           setUser(null)
-          setProgress({})
+          setProgress(loadProgress())
         }
       },
       saveResult: async (lesson, result) => {
+        if (!user) {
+          // the stored copy first: another tab may have added to it (empty when storage is blocked)
+          setProgress(recordResult({ ...progress, ...loadProgress() }, lesson.key, result))
+          return
+        }
         const saved = await postJson<{ progress: Progress }>('/attempts', {
           lesson_id: lesson.id,
           wpm: result.wpm,

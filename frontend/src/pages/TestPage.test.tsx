@@ -69,3 +69,23 @@ test('the test waits for the session, so a logged-in user who types at once stil
   expect(await screen.findByText('Saved')).toBeInTheDocument()
   expect(started).toHaveBeenCalledOnce()
 })
+
+test('a guest takes a Git test; nothing is sent to the server', async () => {
+  const fetchMock = mockApi({ '/languages': [], '/languages/git/test?seconds=30&run=0': test30 })
+  renderPage(<TestPage />, '/test?lang=git&s=30', '/test')
+  await takeTest()
+  expect(await screen.findByRole('status')).toHaveTextContent('Not saved. Sign up to save your tests and appear on the leaderboard.')
+  expect(screen.getByText('raw wpm')).toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+})
+
+test('a guest who taps a locked language gets the sign-up prompt, not a test', async () => {
+  const languages = [{ slug: 'git', name: 'Git', lesson_count: 1 }, { slug: 'sql', name: 'SQL', lesson_count: 1 }]
+  const fetchMock = mockApi({ '/languages': languages, '/languages/git/test?seconds=60&run=0': test30 })
+  renderPage(<TestPage />, '/test', '/test')
+  fireEvent.click(await screen.findByRole('button', { name: 'SQL' }))
+  expect(await screen.findByText(/^Sign up to save your progress and unlock/)).toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/languages/sql'))).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Git' }))
+  expect(await screen.findByText(/Start typing to begin/)).toBeInTheDocument()
+})

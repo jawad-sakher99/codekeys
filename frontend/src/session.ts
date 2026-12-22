@@ -1,6 +1,7 @@
 /**
- * Who is logged in, and their lesson progress (from the API), for the whole app.
- * Every page except login, register and About needs a login (see RequireAuth).
+ * Who is logged in, and their lesson progress, for the whole app.
+ * Accounts: progress comes from the API. Guests: it lives in localStorage, and moves to the account (best per
+ * lesson) when they log in or register. Guests get one language, the API refuses them the others.
  */
 import { createContext, useContext } from 'react'
 import type { User } from './api'
@@ -18,9 +19,12 @@ export interface Session {
   /** hpField: the hidden honeypot input, empty for people */
   register: (username: string, email: string, password: string, hpField?: string) => Promise<void>
   logout: () => Promise<void>
-  /** Save a finished lesson on the server. Throws if the save fails. */
+  /** Save a finished lesson: on the server (throws if that fails), or in this browser for a guest. */
   saveResult: (lesson: { id: number; key: string }, result: Result) => Promise<void>
 }
+
+export const FREE_LANGUAGE = 'git' // same as the backend (app/guest.py)
+export const isLanguageLocked = (user: User | null, slug: string) => user === null && slug !== FREE_LANGUAGE
 
 export const SessionContext = createContext<Session | null>(null)
 

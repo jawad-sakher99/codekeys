@@ -32,3 +32,11 @@ test('an empty board invites a test, with no sign-up prompt', async () => {
   expect(screen.getByRole('link', { name: 'Take a 60s test' })).toHaveAttribute('href', '/test?lang=sql&s=60')
   expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument()
 })
+
+test('guests read the board and are invited to sign up instead of taking a test', async () => {
+  mockApi({ '/languages': [], '/leaderboard/sql?as=guest': { language: 'sql', entries: [row(1, 'bob', 90)], you: null } })
+  renderPage(<LeaderboardPage />, '/leaderboard?lang=sql', '/leaderboard')
+  expect(await screen.findByText('bob')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/register?next=%2Ftest%3Flang%3Dsql%26s%3D60')
+  expect(screen.queryByRole('link', { name: 'Take a 60s test' })).not.toBeInTheDocument()
+})

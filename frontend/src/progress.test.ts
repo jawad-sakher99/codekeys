@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest'
-import { isPassed, isUnlocked, type Progress } from './progress'
+import { beforeEach, expect, test } from 'vitest'
+import type { Result } from './engine/metrics'
+import { clearProgress, isPassed, isUnlocked, loadProgress, recordResult, type Progress } from './progress'
+
+beforeEach(() => localStorage.clear())
 
 const progress: Progress = {
   'git-a': { stars: 1, bestWpm: 40, bestAccuracy: 90 },
@@ -18,4 +21,29 @@ test('unlock: first lesson open, others need the previous lesson passed, admins 
   expect(isUnlocked(progress, 'git-a')).toBe(true)
   expect(isUnlocked(progress, 'git-b')).toBe(false)
   expect(isUnlocked(progress, 'git-b', true)).toBe(true)
+})
+
+const result = (wpm: number, accuracy: number, stars: number): Result => ({
+  wpm, accuracy, stars, rawWpm: wpm, errors: 1, backspaces: 0, timeMs: 1000, missedKeys: [],
+})
+
+test('guest storage starts empty and survives corrupted data', () => {
+  expect(loadProgress()).toEqual({})
+  for (const bad of ['{not json', '[1,2]', 'null']) {
+    localStorage.setItem('codekeys.progress.v1', bad)
+    expect(loadProgress()).toEqual({})
+  }
+})
+
+test('a guest keeps the best result per lesson, until it is cleared', () => {
+  recordResult(loadProgress(), 'git-a', result(50, 92, 1))
+  recordResult(loadProgress(), 'git-a', result(30, 99, 3))
+  recordResult(loadProgress(), 'git-a', result(10, 50, 0))
+  expect(loadProgress()).toEqual({ 'git-a': { stars: 3, bestWpm: 50, bestAccuracy: 99 } })
+  clearProgress()
+  expect(loadProgress()).toEqual({})
+})
+
+test('a guest WPM above what the API accepts is capped, so the import is not refused', () => {
+  expect(recordResult({}, 'git-a', result(400, 100, 3))['git-a'].bestWpm).toBe(250)
 })

@@ -15,8 +15,18 @@ const showKey = (k: string) => (k === '\n' ? '↵' : k === ' ' ? '␣' : k === '
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export default function ProgressPage() {
-  const { ready } = useSession()
+  const { ready, user } = useSession()
   if (!ready) return <p className="text-muted">Loading…</p>
+  if (!user)
+    return (
+      <section className="mx-auto max-w-md text-center">
+        <h1 className="text-2xl font-semibold">Your progress</h1>
+        <p className="mt-3 text-muted">Sign up to keep your results and see your accuracy over time and the keys you miss most.</p>
+        <Link to="/register?next=%2Fprogress" className="mt-6 inline-flex min-h-11 items-center rounded-md bg-accent px-5 font-semibold text-accent-fg hover:brightness-110">
+          Sign up
+        </Link>
+      </section>
+    )
   return <Dashboard />
 }
 

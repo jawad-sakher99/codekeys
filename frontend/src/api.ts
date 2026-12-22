@@ -60,8 +60,18 @@ export interface User {
 export const SESSION_ENDED = 'codekeys:session-ended'
 const FORMS = ['/auth/login', '/auth/register']
 
+/**
+ * Set by the session while someone is logged in. Requests then say so, and the API answers 401 (not guest data)
+ * if the login has expired, so the app notices at once instead of when a finished lesson cannot be saved.
+ */
+let member = false
+export const setMember = (on: boolean) => {
+  member = on
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, init)
+  const headers = { ...init?.headers, ...(member && { 'X-Member': '1' }) }
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers })
   if (!res.ok) {
     const detail = await res.json().then((b) => b.detail, () => null)
     // validation errors (422) come as a list. Only our own messages ("Value error, ...") are written for people;
@@ -99,10 +109,11 @@ export async function getHealth(): Promise<boolean> {
   }
 }
 
-/** Fetch `path` on mount and whenever it changes. Never returns data that belongs to an older path. */
-export function useApi<T>(path: string): { data?: T; error?: string } {
+/** Fetch `path` on mount and whenever it changes (null: nothing to fetch). Never returns data of an older path. */
+export function useApi<T>(path: string | null): { data?: T; error?: string } {
   const [state, setState] = useState<{ path?: string; data?: T; error?: string }>({})
   useEffect(() => {
+    if (path === null) return
     let current = true
     getJson<T>(path).then(
       (data) => current && setState({ path, data }),

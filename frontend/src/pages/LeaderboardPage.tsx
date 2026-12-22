@@ -46,6 +46,12 @@ export default function LeaderboardPage() {
   const { data: board, error } = useApi<Board>(`/leaderboard/${lang}?as=${user?.id ?? 'guest'}`)
   const youInTop = board?.entries.some((r) => r.username === user?.username)
 
+  const signUp = (
+    <>
+      <Link to={`/register?next=${encodeURIComponent(`/test?lang=${lang}&s=60`)}`} className="text-info underline underline-offset-2 hover:text-text">Sign up</Link> and take a 60s test to get on the board.
+    </>
+  )
+
   return (
     <section className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-semibold">Leaderboard</h1>
@@ -65,7 +71,11 @@ export default function LeaderboardPage() {
         <div className="mt-8 rounded-lg border border-dashed border-border px-6 py-10 text-center">
           <p>No ranked tests yet.</p>
           <p className="mt-2 text-sm text-muted">
-            <Link to={`/test?lang=${lang}&s=60`} className="text-info underline underline-offset-2 hover:text-text">Take a 60s test</Link> and be the first.
+            {user ? (
+              <><Link to={`/test?lang=${lang}&s=60`} className="text-info underline underline-offset-2 hover:text-text">Take a 60s test</Link> and be the first.</>
+            ) : (
+              signUp
+            )}
           </p>
         </div>
       )}
@@ -93,7 +103,8 @@ export default function LeaderboardPage() {
           </tbody>
         </table>
       )}
-      {board && !board.you && board.entries.length > 0 && (
+      {board && !user && board.entries.length > 0 && <p className="mt-6 text-sm text-muted">{signUp}</p>}
+      {board && user && !board.you && board.entries.length > 0 && (
         <p className="mt-6 text-sm text-muted">
           You are not ranked here yet. <Link to={`/test?lang=${lang}&s=60`} className="text-info underline underline-offset-2 hover:text-text">Take a 60s test</Link>.
         </p>

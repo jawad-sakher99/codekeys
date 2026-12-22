@@ -34,3 +34,10 @@ test('empty state when nothing was saved yet', async () => {
   expect(await screen.findByText('No results yet.')).toBeInTheDocument()
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
 })
+
+test('guests see a short message with a sign-up button, and no failing request', async () => {
+  const fetchMock = mockApi({})
+  renderPage(<ProgressPage />, '/progress')
+  expect(await screen.findByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/register?next=%2Fprogress')
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/stats'))).toBe(false)
+})

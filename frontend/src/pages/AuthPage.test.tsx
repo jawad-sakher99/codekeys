@@ -7,7 +7,10 @@ import LessonPage from './LessonPage'
 
 const ada = { id: 1, username: 'ada', email: 'ada@example.com', is_admin: false }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
@@ -106,4 +109,32 @@ test('a rejected save is shown on the results screen', async () => {
   press('m')
   press('Enter')
   expect(await screen.findByRole('alert')).toHaveTextContent('Not saved: WPM does not match')
+})
+
+const STORE = 'codekeys.progress.v1'
+const guestProgress = { 'git-a': { stars: 2, bestWpm: 40, bestAccuracy: 96 } }
+
+const signUp = async () => {
+  renderPage(<AuthPage mode="register" />, '/register')
+  fill('Username', 'ada')
+  fill('Email', 'ada@example.com')
+  fill('Password', 'correct horse')
+  fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
+  expect(await screen.findByText('other page')).toBeInTheDocument()
+}
+
+test('signing up moves the guest progress to the account, then clears it here', async () => {
+  localStorage.setItem(STORE, JSON.stringify(guestProgress))
+  const imported = vi.fn(() => guestProgress)
+  mockApi({ 'POST /auth/register': ada, 'POST /progress/import': imported })
+  await signUp()
+  expect(imported).toHaveBeenCalledWith(guestProgress)
+  expect(localStorage.getItem(STORE)).toBeNull()
+})
+
+test('a refused import does not break the sign-up and keeps the copy', async () => {
+  localStorage.setItem(STORE, JSON.stringify(guestProgress))
+  mockApi({ 'POST /auth/register': ada, '/progress': {}, 'POST /progress/import': new Response('{}', { status: 503 }) })
+  await signUp()
+  expect(JSON.parse(localStorage.getItem(STORE)!)).toEqual(guestProgress)
 })

@@ -58,7 +58,14 @@ test('level tabs switch the visible lessons', async () => {
   expect(screen.queryByText('Short flags')).not.toBeInTheDocument()
 })
 
+test('a guest who opens an unknown language is told so, not asked to unlock it', async () => {
+  renderPage(<LessonListPage />, '/learn/cobol', '/learn/:slug')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Language not found. Go home')
+  expect(screen.queryByText(/^Sign up/)).not.toBeInTheDocument()
+})
+
 test('unknown language shows the API error', async () => {
+  mockApi({ '/auth/me': { id: 1, username: 'ada', email: 'ada@example.com', is_admin: false }, '/progress': {}, '/languages': [] })
   renderPage(<LessonListPage />, '/learn/cobol', '/learn/:slug')
   expect(await screen.findByRole('alert')).toHaveTextContent('Not found. Go home')
   expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute('href', '/')

@@ -15,7 +15,7 @@ function safeNext(next: string | null): string {
   return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/'
 }
 
-/** The site needs an account, so this page is the front door: it says what CodeKeys is before asking to sign up. */
+/** Says what CodeKeys is before asking to sign up: many visitors land here first. */
 function Intro() {
   return (
     <div>
