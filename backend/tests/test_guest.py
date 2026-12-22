@@ -5,9 +5,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.guest import FREE_LANGUAGE
 from app.models import Attempt, Lesson, User
 from app.security import COOKIE_NAME, create_token, guest_limiter
-from app.seed.schema import LanguageIn
+from app.seed.schema import LanguageIn, load_content
 from app.seed.seed import seed
 
 LOCKED = ["terminal", "sql", "python", "cpp"]
@@ -24,6 +25,11 @@ def ids(db: Session) -> dict[str, int]:
     """Lesson ids by key, for Git and the four locked languages."""
     seed(db, [language(slug, i) for i, slug in enumerate(["git", *LOCKED], start=1)])
     return dict(db.execute(select(Lesson.key, Lesson.id)).all())
+
+
+def test_the_free_language_exists_in_the_real_content():
+    # a renamed slug would silently leave guests with nothing to open
+    assert FREE_LANGUAGE in [language.slug for language in load_content()]
 
 
 def test_guests_see_every_language_name(client: TestClient, ids):
