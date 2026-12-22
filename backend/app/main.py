@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.deps import current_user
+from app.guest import visitor
 from app.routers import about, admin, auth, feedback, leaderboard, lessons, progress, typing_test
 
 # in production (behind Vercel) the interactive docs and the schema are not published
@@ -36,16 +37,18 @@ async def require_csrf_header(request: Request, call_next):
     return await call_next(request)
 
 
-# the site is for members only: public routes are auth, /health, the About bio (GET) and sending feedback.
-# Every other router needs a login here, so a new route on them is protected without remembering to add it.
+# Public: auth, /health, the About bio (GET), sending feedback, and what guests may read (app.guest): lessons and
+# tests of the free language, and the leaderboard. Everything else needs a login; tests/test_login_required.py
+# reads every route from the OpenAPI schema, so a new route cannot become public by accident.
 login_required = [Depends(current_user)]
+guests_welcome = [Depends(visitor)]  # rate-limits guests, refuses blocked accounts
 app.include_router(auth.router)
 app.include_router(about.router)  # GET public; PUT is admin-only inside
 app.include_router(feedback.router)
-app.include_router(lessons.router, dependencies=login_required)
+app.include_router(lessons.router, dependencies=guests_welcome)
 app.include_router(progress.router, dependencies=login_required)
-app.include_router(typing_test.router, dependencies=login_required)
-app.include_router(leaderboard.router, dependencies=login_required)
+app.include_router(typing_test.router, dependencies=guests_welcome)  # starting and saving need a login inside
+app.include_router(leaderboard.router, dependencies=guests_welcome)
 app.include_router(admin.router)  # admin_user: 401 for guests, 403 for normal users
 
 

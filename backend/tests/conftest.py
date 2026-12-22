@@ -28,6 +28,7 @@ from app.security import (  # noqa: E402
     create_token,
     feedback_limiter,
     feedback_site_limiter,
+    guest_limiter,
     ip_limiter,
 )
 
@@ -66,6 +67,7 @@ def _reset_rate_limit() -> None:
     ip_limiter.reset()
     feedback_limiter.reset()
     feedback_site_limiter.reset()
+    guest_limiter.reset()
 
 
 @pytest.fixture
@@ -78,7 +80,7 @@ def client(db: Session) -> Iterator[TestClient]:
 
 @pytest.fixture
 def member(client: TestClient, db: Session) -> User:
-    """A logged-in normal user: since Phase 13 the whole API (except auth, About, feedback) needs a login.
+    """A logged-in normal user: most of the API needs a login.
     The row is added directly with a session cookie, which skips bcrypt and keeps tests fast."""
     user = User(username="member", email="member@example.com", password_hash="unused")
     db.add(user)

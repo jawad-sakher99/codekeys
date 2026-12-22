@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.deps import DB
+from app.guest import Visitor, require_language
 from app.models import Language, Lesson, LessonItem
 from app.schemas import ItemOut, LanguageOut, LessonOut, LessonSummary
 
@@ -21,7 +22,8 @@ def list_languages(db: DB) -> list[LanguageOut]:
 
 
 @router.get("/languages/{slug}/lessons")
-def list_lessons(slug: str, db: DB) -> list[LessonSummary]:
+def list_lessons(slug: str, db: DB, user: Visitor) -> list[LessonSummary]:
+    require_language(user, slug)
     language_id = db.scalar(select(Language.id).where(Language.slug == slug))
     if language_id is None:
         raise HTTPException(404, "Language not found")
@@ -39,12 +41,13 @@ def list_lessons(slug: str, db: DB) -> list[LessonSummary]:
 
 
 @router.get("/lessons/{lesson_id}")
-def get_lesson(lesson_id: int, db: DB) -> LessonOut:
+def get_lesson(lesson_id: int, db: DB, user: Visitor) -> LessonOut:
     lesson = db.scalar(
         select(Lesson).where(Lesson.id == lesson_id).options(selectinload(Lesson.items), selectinload(Lesson.language))
     )
     if lesson is None:
         raise HTTPException(404, "Lesson not found")
+    require_language(user, lesson.language.slug)
     same_language = Lesson.language_id == lesson.language_id
     next_id = db.scalar(
         select(Lesson.id).where(same_language, Lesson.position > lesson.position).order_by(Lesson.position).limit(1)

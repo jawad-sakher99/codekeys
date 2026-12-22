@@ -101,6 +101,13 @@ class ProgressOut(BaseModel):
     bestAccuracy: float  # noqa: N815
 
 
+class GuestProgressIn(BaseModel):
+    """One lesson of the progress a guest's browser kept. Its stars are ignored: they follow from the accuracy."""
+
+    bestWpm: int = Field(ge=0, le=MAX_WPM)  # noqa: N815
+    bestAccuracy: float = Field(ge=0, le=100)  # noqa: N815
+
+
 class AttemptOut(BaseModel):
     id: int
     stars: int

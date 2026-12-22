@@ -1,4 +1,4 @@
-"""The site is members-only: every API route answers 401 to a guest, except a short public list."""
+"""Every API route answers 401 to a guest, except a short public list (what guests get there: test_guest.py)."""
 
 import re
 
@@ -15,6 +15,12 @@ PUBLIC = {
     ("GET", "/health"),
     ("GET", "/about"),
     ("POST", "/feedback"),
+    # guest mode: the free language only, and the read-only leaderboard
+    ("GET", "/languages"),
+    ("GET", "/languages/{slug}/lessons"),
+    ("GET", "/languages/{slug}/test"),
+    ("GET", "/lessons/{lesson_id}"),
+    ("GET", "/leaderboard/{slug}"),
 }
 
 # from the OpenAPI schema: it lists every route, also those inside included routers (app.routes nests them)
@@ -24,7 +30,7 @@ ROUTES = sorted((method.upper(), path) for path, ops in app.openapi()["paths"].i
 def test_the_public_list_is_exactly_what_we_mean():
     # adding a public route must be a conscious change here, never a side effect
     assert set(ROUTES) >= PUBLIC
-    assert len(ROUTES) - len(PUBLIC) >= 15
+    assert len(ROUTES) - len(PUBLIC) >= 12
 
 
 @pytest.mark.parametrize(("method", "path"), [r for r in ROUTES if r not in PUBLIC])

@@ -161,12 +161,11 @@ def test_login_and_items_tokens_are_not_run_tickets(client: TestClient, content,
     assert client.post("/tests/start", json={"token": create_token(1)}).status_code == 422
 
 
-def test_guests_cannot_get_start_or_save_a_test(client: TestClient, content, member):
-    token = client.get("/languages/git/test").json()["token"]  # fetched while logged in
-    client.cookies.clear()
-    assert client.get("/languages/git/test").status_code == 401
+def test_guests_get_a_test_but_cannot_start_or_save_it(client: TestClient, db: Session, content):
+    token = client.get("/languages/git/test").json()["token"]
     assert client.post("/tests/start", json={"token": token}).status_code == 401
     assert client.post("/tests/attempts", json=result(token)).status_code == 401
+    assert db.scalar(select(Attempt)) is None
 
 
 def test_starting_tests_is_rate_limited(client: TestClient, content, user):

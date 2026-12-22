@@ -1,7 +1,7 @@
 """Timed test mode (30 s / 60 s): random single-line items from one language, no explanations, no pauses.
 
 Unlike lessons, the server times a test, with two signed tickets:
-1. GET /languages/{slug}/test hands out the items and an items ticket (anyone, guests included).
+1. GET /languages/{slug}/test hands out the items and an items ticket (guests: the free language only).
 2. When a logged-in user starts typing, POST /tests/start swaps it for a run ticket: bound to the user,
    with the server's start time and a one-time id.
 3. POST /tests/attempts accepts the result only with that run ticket, once, after the test time has really
@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.deps import DB, CurrentUser
+from app.guest import Visitor, require_language
 from app.models import Attempt, Language, Lesson, LessonItem
 from app.schemas import TestAttemptIn, TestOut
 from app.security import RateLimiter, create_run_token, create_test_token, read_ticket
@@ -36,7 +37,8 @@ class TicketIn(BaseModel):
 
 
 @router.get("/languages/{slug}/test")
-def get_test(slug: str, db: DB, seconds: int = 60) -> TestOut:
+def get_test(slug: str, db: DB, user: Visitor, seconds: int = 60) -> TestOut:
+    require_language(user, slug)
     if seconds not in DURATIONS:
         raise HTTPException(422, "seconds must be 30 or 60")
     language_id = db.scalar(select(Language.id).where(Language.slug == slug))

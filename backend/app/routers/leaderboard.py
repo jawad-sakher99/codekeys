@@ -1,11 +1,12 @@
 """Leaderboard per language: best 60 s test per user, accuracy >= 90%, verified results only.
-Admins and blocked users are left out."""
+Admins and blocked users are left out. Public: guests can read it, only saved tests of an account can rank."""
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import Select, func, literal_column, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
-from app.deps import DB, CurrentUser
+from app.deps import DB
+from app.guest import Visitor
 from app.models import Attempt, Language, User
 from app.schemas import LeaderboardOut, LeaderboardRow
 
@@ -37,7 +38,7 @@ def best_per_user(language_id: int) -> Select:
 
 
 @router.get("/leaderboard/{slug}")
-def leaderboard(slug: str, db: DB, user: CurrentUser) -> LeaderboardOut:
+def leaderboard(slug: str, db: DB, user: Visitor) -> LeaderboardOut:
     language_id = db.scalar(select(Language.id).where(Language.slug == slug))
     if language_id is None:
         raise HTTPException(404, "Language not found")
@@ -62,6 +63,6 @@ def leaderboard(slug: str, db: DB, user: CurrentUser) -> LeaderboardOut:
     )
 
     entries = [row(r) for r in db.execute(select(ranked).order_by(*order).limit(TOP))]
-    mine = db.execute(select(ranked).where(ranked.c.user_id == user.id)).first()
+    mine = db.execute(select(ranked).where(ranked.c.user_id == user.id)).first() if user else None
     you = row(mine) if mine else None
     return LeaderboardOut(language=slug, entries=entries, you=you)

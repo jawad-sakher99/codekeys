@@ -155,6 +155,9 @@ def read_ticket(token: str, typ: str) -> dict | None:
     return payload if payload.get("typ") == typ else None
 
 
+# reading lessons, tests and the leaderboard without an account, per IP: a guest makes about 5 requests per
+# lesson, so a whole classroom behind one IP fits; a scraper does not
+guest_limiter = RateLimiter(limit=600, window=300)
 # feedback messages per IP: enough for a person with a follow-up, too slow to flood the admin's inbox
 feedback_limiter = RateLimiter(limit=5, window=600)
 # all saved feedback together, per hour: far above real use, a ceiling for a spam run from many IPs

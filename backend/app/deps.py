@@ -49,7 +49,7 @@ CurrentUser = Annotated[User, Depends(current_user)]
 
 
 def admin_user(user: CurrentUser) -> User:
-    # guests get 401 like everywhere else (the whole site needs a login); logged-in non-admins get 403
+    # guests get 401 like everywhere else; logged-in non-admins get 403
     if not user.is_admin:
         raise HTTPException(403, "Admins only")
     return user

@@ -11,8 +11,17 @@ from sqlalchemy import Date, Integer, cast, func, select, true
 from sqlalchemy.orm import Session, selectinload
 
 from app.deps import DB, CurrentUser
+from app.guest import FREE_LANGUAGE
 from app.models import Attempt, Language, Lesson, User
-from app.schemas import AttemptIn, AttemptOut, HistoryPoint, LanguageStats, ProgressOut, StatsOut
+from app.schemas import (
+    AttemptIn,
+    AttemptOut,
+    GuestProgressIn,
+    HistoryPoint,
+    LanguageStats,
+    ProgressOut,
+    StatsOut,
+)
 
 router = APIRouter(tags=["progress"])
 
@@ -106,6 +115,44 @@ def save_attempt(body: AttemptIn, user: CurrentUser, db: DB) -> AttemptOut:
     return AttemptOut(id=attempt.id, stars=stars_for(body.accuracy), progress=user_progress(db, user))
 
 
+@router.post("/progress/import")
+def import_guest_progress(body: dict[str, GuestProgressIn], user: CurrentUser, db: DB) -> dict[str, ProgressOut]:
+    """Move what a guest did before logging in to the account, keeping the best per lesson.
+
+    The browser kept only the best scores, with no timing to check, so these rows unlock lessons and give stars
+    but are never verified: they stay out of the leaderboard, the statistics and the streak.
+    Keys that are not lessons of the free language are ignored."""
+    best = user_progress(db, user)
+    lessons = db.execute(
+        select(Lesson.key, Lesson.id, Lesson.language_id)
+        .join(Language)
+        .where(Language.slug == FREE_LANGUAGE)
+        .order_by(Lesson.position)
+    ).all()
+    unlocked = True  # the first lesson is always open
+    for key, lesson_id, language_id in lessons:
+        entry, have = body.get(key), best.get(key)
+        passed = have is not None and have.bestAccuracy >= PASS_ACCURACY
+        # same unlock rule as POST /attempts: an import cannot open lessons the guest could not have reached
+        if entry is not None and unlocked:
+            passed = passed or entry.bestAccuracy >= PASS_ACCURACY
+            if have is None or entry.bestAccuracy > have.bestAccuracy or entry.bestWpm > have.bestWpm:
+                db.add(
+                    Attempt(
+                        user_id=user.id,
+                        lesson_id=lesson_id,
+                        language_id=language_id,
+                        mode="lesson",
+                        wpm=entry.bestWpm,
+                        accuracy=entry.bestAccuracy,
+                        verified=False,
+                    )
+                )
+        unlocked = passed
+    db.commit()
+    return user_progress(db, user)
+
+
 def streak_length(days: set[date], today: date) -> int:
     """Consecutive days with an attempt, ending today. Yesterday still counts: the streak only breaks
     once a whole day has passed with nothing."""
@@ -119,8 +166,8 @@ def streak_length(days: set[date], today: date) -> int:
 
 @router.get("/stats")
 def get_stats(user: CurrentUser, db: DB, tz: str = "UTC") -> StatsOut:
-    """Progress page. Numbers (WPM, history, missed keys) use verified attempts only; "lessons passed"
-    also counts guest results imported before Phase 13 (unverified), because those unlock lessons too."""
+    """Progress page. Numbers (WPM, history, missed keys, streak) use verified attempts only; "lessons passed"
+    also counts imported guest results (unverified), because those unlock lessons too."""
     try:
         zone = ZoneInfo(tz)
     except (ZoneInfoNotFoundError, ValueError):
@@ -186,13 +233,9 @@ def get_stats(user: CurrentUser, db: DB, tz: str = "UTC") -> StatsOut:
         .order_by(total.desc(), key_value.c.key)
         .limit(10)
     ).all()
-    # every attempt counts for the streak (not only verified ones), by the user's local calendar day.
+    # the streak counts the user's local calendar days.
     # shortcut: zone names are checked by Python's tzdata, Postgres has its own list (they agree for browser zones)
-    days = set(
-        db.scalars(
-            select(cast(func.timezone(tz, Attempt.created_at), Date)).where(Attempt.user_id == user.id).distinct()
-        )
-    )
+    days = set(db.scalars(select(cast(func.timezone(tz, Attempt.created_at), Date)).where(verified).distinct()))
     streak = streak_length(days, datetime.now(zone).date())
     return StatsOut(
         languages=list(languages.values()),
